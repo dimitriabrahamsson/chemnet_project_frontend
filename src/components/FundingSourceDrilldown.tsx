@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Navigation from '@/components/Navigation';
 import { buildApiUrl } from '@/services/api';
 import { debugError } from '@/utils/logger';
@@ -23,6 +23,7 @@ interface FundingData {
   color: string;
   displayName: string;
   category?: string;
+  fillOpacity?: number;
 }
 
 interface StudyItem {
@@ -43,6 +44,9 @@ interface FundingHierarchyResponse {
   drilldownData?: FundingData[];
   categoryTotal?: number;
   categoryDisplay?: string | null;
+  studiesWithFunding?: number;
+  studiesWithoutFunding?: number;
+  studiesByCategory?: Record<string, number>;
 }
 
 interface FundingSourceStudiesResponse {
@@ -62,6 +66,10 @@ interface CustomTooltipProps {
   active?: boolean;
   payload?: Array<{ payload: FundingData }>;
 }
+
+// The pie view keeps the biggest sources and groups the rest, so slices stay readable.
+const PIE_TOP_N = 10;
+const OTHER_KEY = '__other__';
 
 const formatStudyTitle = (title: string) => {
   if (!title) return 'Untitled Study';
@@ -87,9 +95,14 @@ export default function FundingSourceDrilldown() {
   const [data, setData] = useState<FundingData[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'pie' | 'bar'>('pie');
+  const [viewMode, setViewMode] = useState<'pie' | 'bar'>('bar');
   const [totalStudies, setTotalStudies] = useState(0);
+  const [studiesWithoutFunding, setStudiesWithoutFunding] = useState<number | null>(null);
+  const [studiesByCategory, setStudiesByCategory] = useState<Record<string, number> | null>(null);
+  // Studies with at least one funder in the selected category.
   const [categoryTotal, setCategoryTotal] = useState(0);
+  // (study, funder) pairs in the selected category; the pie's slices add up to this.
+  const [categoryMentions, setCategoryMentions] = useState(0);
   const [breadcrumb, setBreadcrumb] = useState<string | null>(null);
   const [selectedSource, setSelectedSource] = useState<string | null>(null);
   const [sourceStudies, setSourceStudies] = useState<StudyItem[]>([]);
@@ -131,9 +144,27 @@ export default function FundingSourceDrilldown() {
 
       if (json?.success) {
         if (json.mode === 'categories') {
-          setData(json.categoriesData || json.data || []);
-          setTotalStudies(json.overallTotal || json.total || 0);
+          const categories = json.categoriesData || json.data || [];
+          const perStudy = json.studiesByCategory;
+          if (perStudy && typeof json.studiesWithFunding === 'number') {
+            // Newer API: count studies, not funder mentions.
+            setData(
+              categories
+                .map((row) => ({ ...row, value: perStudy[row.name] ?? 0 }))
+                .filter((row) => row.value > 0)
+                .sort((a, b) => b.value - a.value),
+            );
+            setTotalStudies(json.studiesWithFunding);
+            setStudiesWithoutFunding(json.studiesWithoutFunding ?? null);
+            setStudiesByCategory(perStudy);
+          } else {
+            setData(categories);
+            setTotalStudies(json.overallTotal || json.total || 0);
+            setStudiesWithoutFunding(null);
+            setStudiesByCategory(null);
+          }
           setCategoryTotal(0);
+          setCategoryMentions(0);
           setBreadcrumb(null);
           setSelectedSource(null);
           setSourceStudies([]);
@@ -141,8 +172,10 @@ export default function FundingSourceDrilldown() {
           setSourceStudiesError('');
         } else if (json.mode === 'drilldown') {
           setData(json.drilldownData || []);
-          setTotalStudies(json.overallTotal || 0);
-          setCategoryTotal(json.categoryTotal || 0);
+          const mentions = json.categoryTotal || 0;
+          const categoryStudies = selectedCategory ? studiesByCategory?.[selectedCategory] : undefined;
+          setCategoryTotal(categoryStudies ?? mentions);
+          setCategoryMentions(mentions);
           setBreadcrumb(json.categoryDisplay || null);
           setSelectedSource(null);
           setSourceStudies([]);
@@ -185,8 +218,32 @@ export default function FundingSourceDrilldown() {
     }
   };
 
+  const showPie = Boolean(selectedCategory) && viewMode === 'pie';
+
+  const pieData = useMemo<FundingData[]>(() => {
+    const top = data.slice(0, PIE_TOP_N).map((row, index) => ({
+      ...row,
+      // Same hue as the category, fading with rank so neighbouring slices differ.
+      fillOpacity: 1 - (0.65 * index) / Math.max(PIE_TOP_N - 1, 1),
+    }));
+    const shown = top.reduce((sum, row) => sum + row.value, 0);
+    const rest = Math.max(categoryMentions - shown, 0);
+    if (rest > 0) {
+      top.push({
+        name: OTHER_KEY,
+        value: rest,
+        color: '#9ca3af',
+        displayName: 'All other sources',
+        fillOpacity: 1,
+      });
+    }
+    return top;
+  }, [data, categoryMentions]);
+
+  const pieTotal = pieData.reduce((sum, row) => sum + row.value, 0);
+
   const handleSliceClick = (entry?: FundingData) => {
-    if (!entry?.name) {
+    if (!entry?.name || entry.name === OTHER_KEY) {
       return;
     }
 
@@ -240,13 +297,25 @@ export default function FundingSourceDrilldown() {
   const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
     if (active && payload && payload[0]) {
       const payloadData = payload[0].payload;
+      if (showPie) {
+        const share = pieTotal > 0 ? ((payloadData.value / pieTotal) * 100).toFixed(1) : '0';
+        return (
+          <div className="bg-white p-3 border border-gray-300 rounded-lg shadow-lg">
+            <p className="font-bold text-gray-900">{payloadData.displayName}</p>
+            <p className="text-sm text-gray-700">Studies: {payloadData.value.toLocaleString()}</p>
+            <p className="text-xs text-gray-600">{share}% of this category&apos;s funder listings</p>
+          </div>
+        );
+      }
       const total = selectedCategory ? categoryTotal : totalStudies;
       const percentage = total > 0 ? ((payloadData.value / total) * 100).toFixed(1) : '0';
       return (
         <div className="bg-white p-3 border border-gray-300 rounded-lg shadow-lg">
           <p className="font-bold text-gray-900">{payloadData.displayName}</p>
-          <p className="text-sm text-gray-700">Studies: {payloadData.value}</p>
-          <p className="text-xs text-gray-600">{percentage}% of {selectedCategory ? 'category' : 'total'}</p>
+          <p className="text-sm text-gray-700">Studies: {payloadData.value.toLocaleString()}</p>
+          <p className="text-xs text-gray-600">
+            {percentage}% of {selectedCategory ? 'studies in this category' : 'studies with funding information'}
+          </p>
         </div>
       );
     }
@@ -262,21 +331,30 @@ export default function FundingSourceDrilldown() {
           <p className="text-xl text-gray-600">
             {selectedCategory ? (
               <>
-                <span className="font-semibold text-gray-800">{breadcrumb}</span> Studies:
-                <span className="font-bold text-lg ml-2 text-gray-900">{categoryTotal}</span>
+                <span className="font-semibold text-gray-800">{breadcrumb}</span>
+                {studiesByCategory ? ' funded studies:' : ' funder listings:'}
+                <span className="font-bold text-lg ml-2 text-gray-900">{categoryTotal.toLocaleString()}</span>
               </>
             ) : (
               <>
-                Total Studies: <span className="font-bold text-lg text-gray-900">{totalStudies}</span>
+                {studiesByCategory ? 'Studies with funding information:' : 'Funder listings:'}{' '}
+                <span className="font-bold text-lg text-gray-900">{totalStudies.toLocaleString()}</span>
               </>
             )}
           </p>
+          {!selectedCategory && studiesWithoutFunding ? (
+            <p className="mt-1 text-sm text-gray-500">
+              {studiesWithoutFunding.toLocaleString()} more studies list no funder.
+            </p>
+          ) : null}
         </div>
 
         <div className="mb-6 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-4 shadow-sm">
           <p className="text-sm font-semibold uppercase tracking-wide text-sky-700">Chart Summary</p>
           <p className="mt-2 text-base text-sky-950">
-            Charts show data of studies that have the funding source classification funding them. Click a chart segment or table row to drill down into a more specific category view.
+            {selectedCategory
+              ? 'Each bar counts the studies that list that funder. Click a bar or table row to see its studies.'
+              : 'Each bar counts the studies with at least one funder of that type. Many studies have funders of more than one type, so the percentages add up to more than 100%. Click a bar or table row to see the biggest funders of that type.'}
           </p>
         </div>
 
@@ -292,28 +370,30 @@ export default function FundingSourceDrilldown() {
           </div>
         )}
 
-        <div className="mb-6 flex gap-4">
-          <button
-            onClick={() => setViewMode('pie')}
-            className={`px-6 py-2 rounded-lg font-semibold transition-all ${
-              viewMode === 'pie'
-                ? 'bg-blue-600 text-white shadow-lg'
-                : 'bg-white text-gray-700 border border-gray-300'
-            }`}
-          >
-            Pie Chart
-          </button>
-          <button
-            onClick={() => setViewMode('bar')}
-            className={`px-6 py-2 rounded-lg font-semibold transition-all ${
-              viewMode === 'bar'
-                ? 'bg-blue-600 text-white shadow-lg'
-                : 'bg-white text-gray-700 border border-gray-300'
-            }`}
-          >
-            Bar Chart
-          </button>
-        </div>
+        {selectedCategory && (
+          <div className="mb-6 flex gap-4">
+            <button
+              onClick={() => setViewMode('bar')}
+              className={`px-6 py-2 rounded-lg font-semibold transition-all ${
+                viewMode === 'bar'
+                  ? 'bg-blue-600 text-white shadow-lg'
+                  : 'bg-white text-gray-700 border border-gray-300'
+              }`}
+            >
+              Bar Chart
+            </button>
+            <button
+              onClick={() => setViewMode('pie')}
+              className={`px-6 py-2 rounded-lg font-semibold transition-all ${
+                viewMode === 'pie'
+                  ? 'bg-blue-600 text-white shadow-lg'
+                  : 'bg-white text-gray-700 border border-gray-300'
+              }`}
+            >
+              Pie Chart
+            </button>
+          </div>
+        )}
 
         <div className="bg-white rounded-lg shadow-lg p-6 mb-8 relative">
           {hoveredAxisLabel && (
@@ -329,38 +409,55 @@ export default function FundingSourceDrilldown() {
             <div className="text-center py-12 text-gray-500">Loading funding breakdown...</div>
           ) : data.length === 0 ? (
             <div className="text-center py-12 text-gray-500 text-lg">No data available</div>
-          ) : viewMode === 'pie' ? (
+          ) : showPie ? (
             <ResponsiveContainer width="100%" height={500}>
               <PieChart>
                 <Pie
-                  data={data}
-                  cx="50%"
+                  data={pieData}
+                  cx="40%"
                   cy="50%"
-                  labelLine={true}
-                  label={({ displayName, value }) => `${displayName}: ${value}`}
-                  outerRadius={140}
-                  fill="#8884d8"
+                  outerRadius={170}
+                  stroke="#ffffff"
+                  strokeWidth={2}
                   dataKey="value"
-                  style={{ cursor: 'pointer' }}
+                  nameKey="displayName"
                   animationBegin={0}
                   animationDuration={800}
                 >
-                  {data.map((entry, index) => (
+                  {pieData.map((entry, index) => (
                     <Cell
                       key={`cell-${index}`}
                       fill={entry.color}
+                      fillOpacity={entry.fillOpacity}
                       onClick={() => handleSliceClick(entry)}
-                      style={{ cursor: 'pointer' }}
+                      style={{ cursor: entry.name === OTHER_KEY ? 'default' : 'pointer' }}
                     />
                   ))}
                 </Pie>
                 <Tooltip content={<CustomTooltip />} />
-                <Legend />
+                <Legend
+                  layout="vertical"
+                  align="right"
+                  verticalAlign="middle"
+                  content={() => (
+                    <ul className="space-y-1 text-xs text-gray-800">
+                      {pieData.map((row) => (
+                        <li key={row.name} className="flex items-center gap-2">
+                          <span
+                            className="inline-block h-3 w-3 shrink-0 rounded-sm"
+                            style={{ backgroundColor: row.color, opacity: row.fillOpacity }}
+                          />
+                          <span>{row.displayName}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                />
               </PieChart>
             </ResponsiveContainer>
           ) : (
-            <ResponsiveContainer width="100%" height={620}>
-              <BarChart data={data} margin={{ top: 20, right: 20, bottom: 150, left: 20 }}>
+            <ResponsiveContainer width="100%" height={480}>
+              <BarChart data={data} margin={{ top: 20, right: 20, bottom: 10, left: 20 }}>
                 <XAxis
                   dataKey="displayName"
                   height={140}
@@ -478,10 +575,10 @@ export default function FundingSourceDrilldown() {
           <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-6">
             <p className="text-blue-900 font-semibold mb-2">💡 How to Use</p>
             <ul className="text-blue-800 text-sm space-y-1">
-              <li>• Click on any pie slice or table row to drill down into that category</li>
+              <li>• Click a bar or table row to drill down into that category</li>
               <li>• See the top 20 funding sources within each category</li>
+              <li>• In a category, the pie view shows the top 10 sources and groups the rest as &quot;All other sources&quot;</li>
               <li>• Use the &quot;Back to Categories&quot; button to return to the overview</li>
-              <li>• Switch between Pie and Bar chart views for different perspectives</li>
             </ul>
           </div>
         )}
