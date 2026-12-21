@@ -7,6 +7,8 @@ import { researcherApi, handleApiError, ResearcherSearchResponse } from '@/servi
 import { Search, User, Users, UserCheck } from 'lucide-react';
 import ErrorMessage from '@/components/ErrorMessage';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
+import { parseConnectionItems } from '@/utils/parseConnections';
+import { linkForConnection, nounForConnection } from '@/utils/searchLinks';
 import { useInitialExamples } from '@/hooks/useInitialExamples';
 
 export default function ResearchersPage() {
@@ -111,6 +113,8 @@ export default function ResearchersPage() {
   const handleCombineAll = () => {
     runSearch({ researcher, category, combine: true });
   };
+
+  const resultKey = lastQuery?.category === 'Collaborators' ? 'Collaborators' : 'Funding Sources';
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -273,13 +277,17 @@ export default function ResearchersPage() {
               iframeUrl={searchResults.iframe_url}
               graphHtml={searchResults.graph_html}
               connections={searchResults.connections}
-              title={`Researcher Network: ${searchResults.researcher}${combine ? ' (Combined)' : ''} · ${category}`}
+              title={`Researcher Network: ${searchResults.researcher}${combine ? ' (Combined)' : ''} · ${resultKey}`}
+              chartItems={parseConnectionItems(searchResults.connections?.[resultKey])}
+              centerLabel={searchResults.researcher || ''}
+              itemNoun={nounForConnection(resultKey)}
+              linkFor={linkForConnection(resultKey)}
             />
           </div>
         )}
 
         {/* Examples Section */}
-        {examples.length > 0 && (
+        {examples.length > 0 && !searchResults?.success && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
             <h3 className="text-lg font-medium text-gray-900 mb-4">Try these example researchers:</h3>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">

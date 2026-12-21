@@ -10,6 +10,8 @@ import { extractCountFromString } from '@/utils/extractCount';
 import { useConnectionThreshold } from '@/hooks/useConnectionThreshold';
 import { useInitialExamples } from '@/hooks/useInitialExamples';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
+import { parseConnectionItems } from '@/utils/parseConnections';
+import { linkForConnection, nounForConnection } from '@/utils/searchLinks';
 
 const DESCRIPTION_SECTION_TITLES = [
   'Industry uses:',
@@ -381,6 +383,10 @@ export default function ChemicalsPage() {
                 connections={searchResults.connections}
                 isGraphLoading={isGraphLoading}
                 title={`Chemical Network: ${searchResults.chemical}`}
+                chartItems={parseConnectionItems(searchResults.connections?.['Funding Sources'])}
+                centerLabel={searchResults.chemical || ''}
+                itemNoun={nounForConnection('Funding Sources')}
+                linkFor={linkForConnection('Funding Sources')}
               />
             </div>
           </>
