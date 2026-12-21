@@ -1,18 +1,18 @@
 'use client';
 
-import { useState, useEffect, Suspense, useRef } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useState, useRef } from 'react';
 import Navigation from '@/components/Navigation';
 import NetworkViewer from '@/components/NetworkViewer';
 import { companyApi, handleApiError, CompanySearchResponse, CompanySearchRequest } from '@/services/api';
-import { Search, Building2, AlertCircle } from 'lucide-react';
+import { Search, Building2 } from 'lucide-react';
+import ErrorMessage from '@/components/ErrorMessage';
+import { useUrlSearch } from '@/hooks/useUrlSearch';
 import SingletonFilterModal from '@/components/SingletonFilterModal';
 import { extractCountFromString } from '@/utils/extractCount';
 import { useConnectionThreshold } from '@/hooks/useConnectionThreshold';
 import { useInitialExamples } from '@/hooks/useInitialExamples';
 
-function CompaniesPageContent() {
-  const searchParams = useSearchParams();
+export default function CompaniesPage() {
   const [searchResults, setSearchResults] = useState<CompanySearchResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isGraphLoading, setIsGraphLoading] = useState(false);
@@ -38,7 +38,10 @@ function CompaniesPageContent() {
   const categoryOptions = ['Affiliations', 'Chemicals', 'Researchers', 'Universities'];
   const chemicalGroupOptions = ['All', 'Organic'];
 
-  const getGraphCandidates = (connections: unknown): string[] => {
+  type CompanyQuery = { company: string; category: string; chemicalGroup: string; sepCountry: boolean };
+  const [lastQuery, setLastQuery] = useState<CompanyQuery | null>(null);
+
+  const getGraphCandidates = (connections: unknown, category: string, sepCountry: boolean): string[] => {
     if (!connections || typeof connections !== 'object') {
       return [];
     }
@@ -52,17 +55,44 @@ function CompaniesPageContent() {
     return Array.isArray(connectionMap[category]) ? connectionMap[category] as string[] : [];
   };
 
-  useEffect(() => {
-    // Check for company parameter from URL and auto-fill search bar
-    const companyParam = searchParams.get('company');
-    if (companyParam) {
-      setCompany(decodeURIComponent(companyParam));
+  // ?q= is the search; ?company= is kept for older links from the funding table.
+  const writeUrl = useUrlSearch((params) => {
+    const name = params.get('q') || params.get('company') || '';
+    const urlCategory = params.get('category');
+    const query: CompanyQuery = {
+      company: name,
+      category: urlCategory && categoryOptions.includes(urlCategory) ? urlCategory : 'Affiliations',
+      chemicalGroup: params.get('group') === 'Organic' ? 'Organic' : 'All',
+      sepCountry: params.get('by_country') === '1',
+    };
+    setCompany(query.company);
+    setCategory(query.category);
+    setChemicalGroup(query.chemicalGroup);
+    setSepCountry(query.sepCountry);
+    if (name) {
+      runSearch(query, false);
     }
-  }, [searchParams]);
+  });
 
-  const handleSearch = async (e: React.FormEvent) => {
+  const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!company.trim()) return;
+    runSearch({ company: company.trim(), category, chemicalGroup, sepCountry });
+  };
+
+  const runSearch = async (query: CompanyQuery, updateUrl = true) => {
+    const { category, chemicalGroup, sepCountry } = query;
+    const company = query.company.trim();
+    setCompany(company);
+    setLastQuery(query);
+    if (updateUrl) {
+      writeUrl({
+        q: company,
+        category: category === 'Affiliations' ? undefined : category,
+        group: category === 'Chemicals' && chemicalGroup !== 'All' ? chemicalGroup : undefined,
+        by_country: category === 'Affiliations' && sepCountry,
+      });
+    }
 
     const searchId = Date.now();
     activeSearchRef.current = searchId;
@@ -73,7 +103,7 @@ function CompaniesPageContent() {
     setSearchResults(null);
 
     const payload: CompanySearchRequest = {
-      company: company.trim(),
+      company,
       category: category as CompanySearchRequest['category'],
       chemical_group: chemicalGroup as CompanySearchRequest['chemical_group'],
       sep_country: sepCountry,
@@ -93,7 +123,7 @@ function CompaniesPageContent() {
       setIsLoading(false);
       setIsGraphLoading(true);
 
-      const candidates = getGraphCandidates(connectionsResult.connections);
+      const candidates = getGraphCandidates(connectionsResult.connections, category, sepCountry);
       const eligibleCount = candidates.filter((item) => {
         const count = extractCountFromString(item);
         return count !== null && count <= 3;
@@ -123,7 +153,7 @@ function CompaniesPageContent() {
   };
 
   const handleExampleClick = (exampleCompany: string) => {
-    setCompany(exampleCompany);
+    runSearch({ company: exampleCompany, category, chemicalGroup, sepCountry });
   };
 
   return (
@@ -153,7 +183,7 @@ function CompaniesPageContent() {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Funding Source Name
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <div className="flex-1 relative">
                   <Building2 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
                   <input
@@ -173,7 +203,7 @@ function CompaniesPageContent() {
                 <button
                   type="submit"
                   disabled={isLoading || !company.trim()}
-                  className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2 font-medium"
+                  className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2 font-medium"
                 >
                   <Search size={20} />
                   Search
@@ -249,10 +279,11 @@ function CompaniesPageContent() {
 
           {/* Error Message */}
           {error && (
-            <div className="mt-4 flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700">
-              <AlertCircle size={20} />
-              <span>{error}</span>
-            </div>
+            <ErrorMessage
+              className="mt-4"
+              message={error}
+              onRetry={lastQuery ? () => runSearch(lastQuery) : undefined}
+            />
           )}
 
           {/* Suggestions */}
@@ -263,6 +294,7 @@ function CompaniesPageContent() {
                 {searchResults.suggestions.map((suggestion, index) => (
                   <button
                     key={index}
+                    type="button"
                     onClick={() => handleExampleClick(suggestion)}
                     className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm hover:bg-yellow-200 transition-colors"
                   >
@@ -342,19 +374,6 @@ function CompaniesPageContent() {
             )}
           </section>
         )}
-        {/* Info Section */}
-        <div className="bg-green-50 border border-green-200 rounded-lg p-6">
-          <h3 className="font-medium text-green-800 mb-3">How Funding Source Search Works:</h3>
-          <ul className="text-green-700 space-y-2">
-            <li>• <strong>Affiliations:</strong> Shows Funding Source relationships and partnerships</li>
-            <li>• <strong>Chemicals:</strong> Displays chemicals associated with the Funding Source</li>
-            <li>• <strong>Researchers:</strong> Shows researchers affiliated with the Funding Source</li>
-            <li>• <strong>Universities:</strong> Displays university collaborations</li>
-            <li>• Use filters to refine your search results</li>
-            <li>• Click on nodes to find exact studies</li>
-            <li>• Click on network nodes to explore connections</li>
-          </ul>
-        </div>
         {/* Results Section */}
         {searchResults && searchResults.success && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
@@ -386,18 +405,20 @@ function CompaniesPageContent() {
           </div>
         )}
 
-        
+        {/* Info Section */}
+        <details className="bg-green-50 border border-green-200 rounded-lg p-6">
+          <summary className="cursor-pointer font-medium text-green-800">How Funding Source Search Works</summary>
+          <ul className="text-green-700 space-y-2 mt-3">
+            <li>• <strong>Affiliations:</strong> Shows Funding Source relationships and partnerships</li>
+            <li>• <strong>Chemicals:</strong> Displays chemicals associated with the Funding Source</li>
+            <li>• <strong>Researchers:</strong> Shows researchers affiliated with the Funding Source</li>
+            <li>• <strong>Universities:</strong> Displays university collaborations</li>
+            <li>• Use filters to refine your search results</li>
+            <li>• Click on nodes to find exact studies</li>
+            <li>• Click on network nodes to explore connections</li>
+          </ul>
+        </details>
       </div>
     </div>
-  );
-}
-
-export default function CompaniesPage() {
-  return (
-    <Suspense fallback={<div className="min-h-screen bg-gray-50 flex items-center justify-center">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500"></div>
-    </div>}>
-      <CompaniesPageContent />
-    </Suspense>
   );
 }

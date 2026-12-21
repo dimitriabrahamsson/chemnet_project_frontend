@@ -9,6 +9,7 @@ import SingletonFilterModal from '@/components/SingletonFilterModal';
 import { extractCountFromString } from '@/utils/extractCount';
 import { useConnectionThreshold } from '@/hooks/useConnectionThreshold';
 import { useInitialExamples } from '@/hooks/useInitialExamples';
+import { useUrlSearch } from '@/hooks/useUrlSearch';
 
 const DESCRIPTION_SECTION_TITLES = [
   'Industry uses:',
@@ -81,7 +82,9 @@ export default function ChemicalsPage() {
     const data = await chemicalApi.getChemicalData();
     return data.example_chemicals ? data.example_chemicals.map((chem) => chem.name) : [];
   });
+  const [chemicalName, setChemicalName] = useState('');
   const [inchikey, setInchikey] = useState('');
+  const [lastSearch, setLastSearch] = useState<{ chemical: string; inchikey: string } | null>(null);
   const [structureImageSrc, setStructureImageSrc] = useState<string | null>(null);
   const [hideStructureImage, setHideStructureImage] = useState(false);
   const [usedInchikeyFallback, setUsedInchikeyFallback] = useState(false);
@@ -147,7 +150,24 @@ export default function ChemicalsPage() {
       ? `${parsedDescription.mainText.slice(0, DESCRIPTION_PREVIEW_LENGTH).trimEnd()}...`
       : parsedDescription.mainText;
 
-  const handleSearch = async (chemical: string) => {
+  const writeUrl = useUrlSearch((params) => {
+    const q = params.get('q') || '';
+    const key = params.get('inchikey') || '';
+    setChemicalName(q);
+    setInchikey(key);
+    if (q) {
+      runSearch(q, key, false);
+    }
+  });
+
+  const handleSearch = (chemical: string) => runSearch(chemical, inchikey);
+
+  const runSearch = async (chemical: string, inchikeyValue: string, updateUrl = true) => {
+    setChemicalName(chemical);
+    setLastSearch({ chemical, inchikey: inchikeyValue });
+    if (updateUrl) {
+      writeUrl({ q: chemical, inchikey: inchikeyValue || undefined });
+    }
     const searchId = Date.now();
     activeSearchRef.current = searchId;
 
@@ -158,7 +178,7 @@ export default function ChemicalsPage() {
 
     const payload = {
       chemical,
-      inchikey: inchikey || undefined,
+      inchikey: inchikeyValue || undefined,
     };
 
     try {
@@ -227,39 +247,37 @@ export default function ChemicalsPage() {
 
         {/* Search Section */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              InChIKey (optional)
-            </label>
-            <input
-              type="text"
-              value={inchikey}
-              onChange={(e) => setInchikey(e.target.value)}
-              placeholder="Enter InChIKey for more precise search..."
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-blue-600"
-            />
-          </div>
-
           <SearchForm
             onSearch={handleSearch}
             placeholder="Enter chemical name (e.g., Aspirin, Caffeine, Glucose)..."
-            examples={examples}
+            examples={searchResults?.success ? [] : examples}
             suggestions={searchResults && !searchResults.success ? searchResults.suggestions : []}
             isLoading={isLoading}
             error={error}
+            onRetry={lastSearch ? () => runSearch(lastSearch.chemical, lastSearch.inchikey) : undefined}
+            value={chemicalName}
+            onValueChange={setChemicalName}
           />
+          <details className="w-full max-w-2xl mx-auto mt-4" open={Boolean(inchikey) || undefined}>
+            <summary className="cursor-pointer text-sm font-medium text-gray-600 hover:text-gray-900">
+              Advanced: search by InChIKey
+            </summary>
+            <div className="mt-2">
+              <label htmlFor="inchikey" className="block text-sm text-gray-600 mb-1">
+                InChIKey (optional, for a more precise match)
+              </label>
+              <input
+                id="inchikey"
+                type="text"
+                value={inchikey}
+                onChange={(e) => setInchikey(e.target.value)}
+                placeholder="e.g. IISBACLAFKSPIT-UHFFFAOYSA-N"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-blue-600 font-mono text-sm"
+              />
+            </div>
+          </details>
         </div>
-        {/* Info Section */}
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-8">
-          <h3 className="font-medium text-blue-800 mb-2">How it works:</h3>
-          <ul className="text-blue-700 text-sm space-y-1">
-            <li>• Enter a chemical name to explore its network connections</li>
-            <li>• Add an InChIKey for more precise identification</li>
-            <li>• View interactive network visualizations showing chemical relationships</li>
-            <li>• Click on nodes to find exact studies</li>
-            <li>• Click suggestions if your search term is not found</li>
-          </ul>
-        </div>
+
         {/* Results Section */}
         {searchResults && searchResults.success && (
           <>
@@ -367,6 +385,19 @@ export default function ChemicalsPage() {
             </div>
           </>
         )}
+
+        {/* Info Section */}
+        <details className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-8">
+          <summary className="cursor-pointer font-medium text-blue-800">How it works</summary>
+          <ul className="text-blue-700 text-sm space-y-1 mt-2">
+            <li>• Enter a chemical name to explore its network connections</li>
+            <li>• Add an InChIKey under Advanced for more precise identification</li>
+            <li>• View interactive network visualizations showing chemical relationships</li>
+            <li>• Click on nodes to find exact studies</li>
+            <li>• Click suggestions if your search term is not found</li>
+            <li>• Copy the page address to share a search</li>
+          </ul>
+        </details>
 
         
       </div>

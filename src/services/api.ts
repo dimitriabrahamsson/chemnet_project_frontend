@@ -15,7 +15,8 @@ const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 15000,
+  // Big funders and chemicals can take a while to build on the server.
+  timeout: 60000,
 });
 
 // Types for API responses
@@ -345,10 +346,18 @@ export const handleApiError = (error: unknown) => {
       };
     }
 
+    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+      return {
+        success: false,
+        message: 'The database server took too long to answer. It may be busy or starting up, so please try again in a minute.',
+        error: 'TIMEOUT'
+      };
+    }
+
     if (error.request) {
       return {
         success: false,
-        message: 'Unable to connect to the backend server.',
+        message: "Couldn't reach the database server. Check your connection, or try again in a minute.",
         error: 'NETWORK_ERROR'
       };
     }

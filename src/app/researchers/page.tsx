@@ -4,7 +4,9 @@ import { useState } from 'react';
 import Navigation from '@/components/Navigation';
 import NetworkViewer from '@/components/NetworkViewer';
 import { researcherApi, handleApiError, ResearcherSearchResponse } from '@/services/api';
-import { Search, User, AlertCircle, Users, UserCheck } from 'lucide-react';
+import { Search, User, Users, UserCheck } from 'lucide-react';
+import ErrorMessage from '@/components/ErrorMessage';
+import { useUrlSearch } from '@/hooks/useUrlSearch';
 import { useInitialExamples } from '@/hooks/useInitialExamples';
 
 export default function ResearchersPage() {
@@ -22,26 +24,66 @@ export default function ResearchersPage() {
   const [combine, setCombine] = useState(false);
   const [category, setCategory] = useState<'Funding Sources' | 'Collaborators'>('Funding Sources');
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!researcher.trim()) return;
+  type ResearcherQuery = {
+    researcher: string;
+    category: 'Funding Sources' | 'Collaborators';
+    selectedIndex?: number;
+    combine?: boolean;
+  };
+  const [lastQuery, setLastQuery] = useState<ResearcherQuery | null>(null);
+
+  const writeUrl = useUrlSearch((params) => {
+    const name = params.get('q') || '';
+    const pick = params.get('pick');
+    const query: ResearcherQuery = {
+      researcher: name,
+      category: params.get('category') === 'Collaborators' ? 'Collaborators' : 'Funding Sources',
+      selectedIndex: pick !== null && /^\d+$/.test(pick) ? Number(pick) : undefined,
+      combine: params.get('combined') === '1',
+    };
+    setResearcher(query.researcher);
+    setCategory(query.category);
+    if (name) {
+      runSearch(query, false);
+    } else {
+      setSearchResults(null);
+    }
+  });
+
+  const runSearch = async (query: ResearcherQuery, updateUrl = true) => {
+    const name = query.researcher.trim();
+    if (!name) return;
+
+    setResearcher(name);
+    setCategory(query.category);
+    setLastQuery(query);
+    if (updateUrl) {
+      writeUrl({
+        q: name,
+        category: query.category === 'Funding Sources' ? undefined : query.category,
+        pick: query.selectedIndex !== undefined ? String(query.selectedIndex) : undefined,
+        combined: query.combine,
+      });
+    }
 
     setIsLoading(true);
     setError('');
-    setSearchResults(null);
-    setSelectedIndex(undefined);
-    setCombine(false);
+    setSelectedIndex(query.selectedIndex);
+    setCombine(Boolean(query.combine));
+    if (query.selectedIndex === undefined && !query.combine) {
+      setSearchResults(null);
+    }
 
     try {
       const result = await researcherApi.searchResearcher({
-        researcher: researcher.trim(),
-        selected_index: selectedIndex,
-        combine: combine,
-        category: category
+        researcher: name,
+        selected_index: query.selectedIndex,
+        combine: Boolean(query.combine),
+        category: query.category,
       });
-      
+
       setSearchResults(result);
-      
+
       if (!result.success) {
         setError(result.message || 'Researcher not found');
       }
@@ -53,68 +95,21 @@ export default function ResearchersPage() {
     }
   };
 
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    runSearch({ researcher, category });
+  };
+
   const handleExampleClick = (exampleResearcher: string) => {
-    setResearcher(exampleResearcher);
-    setSelectedIndex(undefined);
-    setCombine(false);
-    setSearchResults(null);
+    runSearch({ researcher: exampleResearcher, category });
   };
 
-  const handleResearcherSelection = async (index: number) => {
-    if (!researcher.trim()) return;
-
-    setIsLoading(true);
-    setError('');
-    setSelectedIndex(index);
-
-    try {
-      const result = await researcherApi.searchResearcher({
-        researcher: researcher.trim(),
-        selected_index: index,
-        combine: false,
-        category: category
-      });
-      
-      setSearchResults(result);
-      
-      if (!result.success) {
-        setError(result.message || 'Failed to generate network');
-      }
-    } catch (err) {
-      const errorResult = handleApiError(err);
-      setError(errorResult.message || 'Failed to search researcher');
-    } finally {
-      setIsLoading(false);
-    }
+  const handleResearcherSelection = (index: number) => {
+    runSearch({ researcher, category, selectedIndex: index });
   };
 
-  const handleCombineAll = async () => {
-    if (!researcher.trim()) return;
-
-    setIsLoading(true);
-    setError('');
-    setCombine(true);
-    setSelectedIndex(undefined);
-
-    try {
-      const result = await researcherApi.searchResearcher({
-        researcher: researcher.trim(),
-        selected_index: undefined,
-        combine: true,
-        category: category
-      });
-      
-      setSearchResults(result);
-      
-      if (!result.success) {
-        setError(result.message || 'Failed to generate combined network');
-      }
-    } catch (err) {
-      const errorResult = handleApiError(err);
-      setError(errorResult.message || 'Failed to search researcher');
-    } finally {
-      setIsLoading(false);
-    }
+  const handleCombineAll = () => {
+    runSearch({ researcher, category, combine: true });
   };
 
   return (
@@ -137,7 +132,7 @@ export default function ResearchersPage() {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Researcher Name
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <div className="flex-1 relative">
                   <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
                   <input
@@ -157,7 +152,7 @@ export default function ResearchersPage() {
                 <button
                   type="submit"
                   disabled={isLoading || !researcher.trim()}
-                  className="px-6 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2 font-medium"
+                  className="px-6 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2 font-medium"
                 >
                   <Search size={20} />
                   Search
@@ -191,10 +186,11 @@ export default function ResearchersPage() {
 
           {/* Error Message */}
           {error && (
-            <div className="mt-4 flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700">
-              <AlertCircle size={20} />
-              <span>{error}</span>
-            </div>
+            <ErrorMessage
+              className="mt-4"
+              message={error}
+              onRetry={lastQuery ? () => runSearch(lastQuery) : undefined}
+            />
           )}
 
           {/* Suggestions */}
@@ -205,6 +201,7 @@ export default function ResearchersPage() {
                 {searchResults.suggestions.map((suggestion, index) => (
                   <button
                     key={index}
+                    type="button"
                     onClick={() => handleExampleClick(suggestion)}
                     className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm hover:bg-yellow-200 transition-colors"
                   >
@@ -269,18 +266,6 @@ export default function ResearchersPage() {
             </button>
           </div>
         )}
-        {/* Info Section */}
-        <div className="bg-orange-50 border border-orange-200 rounded-lg p-6">
-          <h3 className="font-medium text-orange-800 mb-3">How Researcher Search Works:</h3>
-          <ul className="text-orange-700 space-y-2">
-            <li>• <strong>Multiple Affiliations:</strong> Some researchers appear in multiple institutions</li>
-            <li>• <strong>Select Specific:</strong> Choose a specific researcher profile to focus on one affiliation</li>
-            <li>• <strong>Combine All:</strong> Merge all affiliations of a researcher into one network</li>
-            <li>• <strong>Collaboration Networks:</strong> Explore research partnerships and co-authorships</li>
-            <li>• Click on nodes to find exact studies</li>
-            <li>• Click on network nodes to discover research connections</li>
-          </ul>
-        </div>
         {/* Results Section */}
         {searchResults && searchResults.success && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
@@ -311,7 +296,18 @@ export default function ResearchersPage() {
           </div>
         )}
 
-        
+        {/* Info Section */}
+        <details className="bg-orange-50 border border-orange-200 rounded-lg p-6">
+          <summary className="cursor-pointer font-medium text-orange-800">How Researcher Search Works</summary>
+          <ul className="text-orange-700 space-y-2 mt-3">
+            <li>• <strong>Multiple Affiliations:</strong> Some researchers appear in multiple institutions</li>
+            <li>• <strong>Select Specific:</strong> Choose a specific researcher profile to focus on one affiliation</li>
+            <li>• <strong>Combine All:</strong> Merge all affiliations of a researcher into one network</li>
+            <li>• <strong>Collaboration Networks:</strong> Explore research partnerships and co-authorships</li>
+            <li>• Click on nodes to find exact studies</li>
+            <li>• Click on network nodes to discover research connections</li>
+          </ul>
+        </details>
       </div>
     </div>
   );

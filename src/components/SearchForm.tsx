@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Search, AlertCircle, Lightbulb } from 'lucide-react';
+import { Search, Lightbulb } from 'lucide-react';
+import ErrorMessage from './ErrorMessage';
 
 interface SearchFormProps {
   onSearch: (searchTerm: string) => void;
@@ -10,6 +11,10 @@ interface SearchFormProps {
   suggestions?: string[];
   isLoading?: boolean;
   error?: string;
+  onRetry?: () => void;
+  /** Optional controlled value, e.g. when the search comes from the URL. */
+  value?: string;
+  onValueChange?: (value: string) => void;
 }
 
 export default function SearchForm({
@@ -18,9 +23,17 @@ export default function SearchForm({
   examples = [],
   suggestions = [],
   isLoading = false,
-  error
+  error,
+  onRetry,
+  value,
+  onValueChange,
 }: SearchFormProps) {
-  const [searchTerm, setSearchTerm] = useState('');
+  const [internalTerm, setInternalTerm] = useState('');
+  const searchTerm = value ?? internalTerm;
+  const setSearchTerm = (next: string) => {
+    setInternalTerm(next);
+    onValueChange?.(next);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,13 +50,14 @@ export default function SearchForm({
   return (
     <div className="w-full max-w-2xl mx-auto space-y-4">
       {/* Search Form */}
-      <form onSubmit={handleSubmit} className="flex gap-2">
+      <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2">
         <div className="flex-1 relative">
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder={placeholder}
+            aria-label={placeholder}
             className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-lg text-blue-600"
             disabled={isLoading}
           />
@@ -56,7 +70,7 @@ export default function SearchForm({
         <button
           type="submit"
           disabled={isLoading || !searchTerm.trim()}
-          className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2 font-medium"
+          className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2 font-medium"
         >
           <Search size={20} />
           Search
@@ -64,12 +78,7 @@ export default function SearchForm({
       </form>
 
       {/* Error Message */}
-      {error && (
-        <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700">
-          <AlertCircle size={20} />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <ErrorMessage message={error} onRetry={onRetry} />}
 
       {/* Suggestions */}
       {suggestions.length > 0 && (
@@ -82,6 +91,7 @@ export default function SearchForm({
             {suggestions.map((suggestion, index) => (
               <button
                 key={index}
+                type="button"
                 onClick={() => handleExampleClick(suggestion)}
                 className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm hover:bg-yellow-200 transition-colors"
               >
@@ -100,6 +110,7 @@ export default function SearchForm({
             {examples.map((example, index) => (
               <button
                 key={index}
+                type="button"
                 onClick={() => handleExampleClick(example)}
                 className="px-3 py-1 bg-white text-gray-700 border border-gray-300 rounded-full text-sm hover:bg-gray-100 transition-colors"
               >
