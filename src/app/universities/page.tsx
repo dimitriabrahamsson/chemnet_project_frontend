@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import Navigation from '@/components/Navigation';
 import NetworkViewer from '@/components/NetworkViewer';
 import { universityApi, handleApiError, UniversitySearchRequest, UniversitySearchResponse } from '@/services/api';
-import { Search, GraduationCap, AlertCircle } from 'lucide-react';
+import { Search, GraduationCap } from 'lucide-react';
+import ErrorMessage from '@/components/ErrorMessage';
+import { useUrlSearch } from '@/hooks/useUrlSearch';
 import SingletonFilterModal from '@/components/SingletonFilterModal';
 import { extractCountFromString } from '@/utils/extractCount';
 import { useConnectionThreshold } from '@/hooks/useConnectionThreshold';
@@ -33,12 +35,44 @@ export default function UniversitiesPage() {
   const [category, setCategory] = useState('Funding Sources');
   const [chemicalGroup, setChemicalGroup] = useState('All');
 
-  const categoryOptions = ['Chemicals', 'Funding Sources'];
   const chemicalGroupOptions = ['All', 'Organic'];
 
-  const handleSearch = async (e: React.FormEvent) => {
+  type UniversityQuery = { university: string; category: string; chemicalGroup: string };
+  const [lastQuery, setLastQuery] = useState<UniversityQuery | null>(null);
+
+  const writeUrl = useUrlSearch((params) => {
+    const name = params.get('q') || '';
+    const query: UniversityQuery = {
+      university: name,
+      category: params.get('category') === 'Chemicals' ? 'Chemicals' : 'Funding Sources',
+      chemicalGroup: params.get('group') === 'Organic' ? 'Organic' : 'All',
+    };
+    setUniversity(query.university);
+    setCategory(query.category);
+    setChemicalGroup(query.chemicalGroup);
+    if (name) {
+      runSearch(query, false);
+    }
+  });
+
+  const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!university.trim()) return;
+    runSearch({ university: university.trim(), category, chemicalGroup });
+  };
+
+  const runSearch = async (query: UniversityQuery, updateUrl = true) => {
+    const { category, chemicalGroup } = query;
+    const university = query.university.trim();
+    setUniversity(university);
+    setLastQuery(query);
+    if (updateUrl) {
+      writeUrl({
+        q: university,
+        category: category === 'Funding Sources' ? undefined : category,
+        group: category === 'Chemicals' && chemicalGroup !== 'All' ? chemicalGroup : undefined,
+      });
+    }
 
     const searchId = Date.now();
     activeSearchRef.current = searchId;
@@ -49,7 +83,7 @@ export default function UniversitiesPage() {
     setSearchResults(null);
 
     const payload: UniversitySearchRequest = {
-      university: university.trim(),
+      university,
       category: category as UniversitySearchRequest['category'],
       chemical_group: chemicalGroup as UniversitySearchRequest['chemical_group'],
     };
@@ -101,7 +135,7 @@ export default function UniversitiesPage() {
   };
 
   const handleExampleClick = (exampleUniversity: string) => {
-    setUniversity(exampleUniversity);
+    runSearch({ university: exampleUniversity, category, chemicalGroup });
   };
 
   return (
@@ -131,7 +165,7 @@ export default function UniversitiesPage() {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 University Name
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <div className="flex-1 relative">
                   <GraduationCap className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
                   <input
@@ -151,7 +185,7 @@ export default function UniversitiesPage() {
                 <button
                   type="submit"
                   disabled={isLoading || !university.trim()}
-                  className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2 font-medium"
+                  className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2 font-medium"
                 >
                   <Search size={20} />
                   Search
@@ -206,10 +240,11 @@ export default function UniversitiesPage() {
 
           {/* Error Message */}
           {error && (
-            <div className="mt-4 flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700">
-              <AlertCircle size={20} />
-              <span>{error}</span>
-            </div>
+            <ErrorMessage
+              className="mt-4"
+              message={error}
+              onRetry={lastQuery ? () => runSearch(lastQuery) : undefined}
+            />
           )}
 
           {/* Suggestions */}
@@ -220,6 +255,7 @@ export default function UniversitiesPage() {
                 {searchResults.suggestions.map((suggestion, index) => (
                   <button
                     key={index}
+                    type="button"
                     onClick={() => handleExampleClick(suggestion)}
                     className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm hover:bg-yellow-200 transition-colors"
                   >
@@ -229,18 +265,6 @@ export default function UniversitiesPage() {
               </div>
             </div>
           )}
-        </div>
-        {/* Info Section */}
-        <div className="bg-purple-50 border border-purple-200 rounded-lg p-6">
-          <h3 className="font-medium text-purple-800 mb-3">How University Search Works:</h3>
-          <ul className="text-purple-700 space-y-2">
-            <li>• <strong>Funding Sources:</strong> Shows funding organizations and research grants</li>
-            <li>• <strong>Chemicals:</strong> Displays chemicals researched by the university</li>
-            <li>• Use chemical group filters to focus on specific chemical types</li>
-            <li>• Click on network nodes to explore research connections</li>
-            <li>• Click on nodes to find exact studies</li>
-            <li>• Discover collaboration patterns and research networks</li>
-          </ul>
         </div>
         {/* Results Section */}
         {searchResults && searchResults.success && (
@@ -273,7 +297,18 @@ export default function UniversitiesPage() {
           </div>
         )}
 
-        
+        {/* Info Section */}
+        <details className="bg-purple-50 border border-purple-200 rounded-lg p-6">
+          <summary className="cursor-pointer font-medium text-purple-800">How University Search Works</summary>
+          <ul className="text-purple-700 space-y-2 mt-3">
+            <li>• <strong>Funding Sources:</strong> Shows funding organizations and research grants</li>
+            <li>• <strong>Chemicals:</strong> Displays chemicals researched by the university</li>
+            <li>• Use chemical group filters to focus on specific chemical types</li>
+            <li>• Click on network nodes to explore research connections</li>
+            <li>• Click on nodes to find exact studies</li>
+            <li>• Discover collaboration patterns and research networks</li>
+          </ul>
+        </details>
       </div>
     </div>
   );

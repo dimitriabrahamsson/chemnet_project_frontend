@@ -1,8 +1,11 @@
 import Link from "next/link";
+import Navigation from "@/components/Navigation";
+import ContactForm from "@/components/ContactForm";
 
 export default function Home() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+      <Navigation />
       {/* Hero Section */}
       <div className="max-w-6xl mx-auto px-4 py-12">
         <div className="text-center mb-12">
@@ -119,51 +122,11 @@ export default function Home() {
           <div className="max-w-3xl">
             <h2 className="text-4xl font-bold text-gray-900 mb-6">Get In Touch</h2>
             <p className="text-lg text-gray-700 mb-8">
-              Have questions about ChemNet Explorer? We&apos;d love to hear from you. Send us a message and we&apos;ll
-              respond as soon as possible. <span className="font-bold text-black">(This is a placeholder contact form. Filling it out will not send an email to anyone.)</span>
+              Have questions about ChemNet Explorer, or spotted something in the data that looks wrong? Send us a message and we&apos;ll
+              respond as soon as possible.
             </p>
             <div className="bg-gray-50 rounded-lg p-8 shadow">
-              <form className="space-y-6">
-                <div>
-                  <label htmlFor="name" className="block text-sm font-semibold text-gray-900 mb-2">
-                    Name
-                  </label>
-                  <input
-                    type="text"
-                    id="name"
-                    placeholder="Your name"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-400"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="email" className="block text-sm font-semibold text-gray-900 mb-2">
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    id="email"
-                    placeholder="your.email@example.com"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-400"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="message" className="block text-sm font-semibold text-gray-900 mb-2">
-                    Message
-                  </label>
-                  <textarea
-                    id="message"
-                    rows={5}
-                    placeholder="Your message here..."
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-400"
-                  ></textarea>
-                </div>
-                <button
-                  type="submit"
-                  className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 rounded-lg transition-colors"
-                >
-                  Send Message
-                </button>
-              </form>
+              <ContactForm />
             </div>
           </div>
         </div>

@@ -118,7 +118,7 @@ const FundingTable: React.FC<FundingTableProps> = ({ className = '' }) => {
 
   const viewFullNetwork = () => {
     if (selectedCompany) {
-      window.location.href = `/companies?company=${encodeURIComponent(selectedCompany.company)}`;
+      window.location.href = `/companies?q=${encodeURIComponent(selectedCompany.company)}`;
     }
   };
 
