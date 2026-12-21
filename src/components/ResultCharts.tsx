@@ -101,6 +101,8 @@ function ItemName({ item, linkFor }: { item: ConnectionItem; linkFor?: (item: Co
   );
 }
 
+const truncate = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
 /* ------------------------------------------------------------------ */
 /* Ranked bar chart                                                    */
 /* ------------------------------------------------------------------ */
@@ -282,7 +284,7 @@ function FlowChart({ items, centerLabel }: { items: ConnectionItem[]; centerLabe
               nodePadding={14}
               nodeWidth={12}
               iterations={64}
-              margin={{ top: 10, right: 160, bottom: 10, left: 10 }}
+              margin={{ top: 10, right: 170, bottom: 10, left: 10 }}
               node={<FlowNodeShape />}
               link={<FlowLinkShape />}
             >
@@ -316,7 +318,7 @@ function FlowNodeShape({ x = 0, y = 0, width = 0, height = 0, payload }: SankeyN
         fill="#1f2937"
         style={{ paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 }}
       >
-        {payload.name} ({payload.value})
+        {truncate(payload.name, 52)} ({payload.value})
       </text>
     </g>
   );
@@ -395,11 +397,11 @@ function TidyNetwork({
     nodes.push({ label: `${rest.length} other ${itemNoun}`, count: restCount, color: '#d1d5db' });
   }
 
-  const width = 1000;
+  const width = 1200;
   const height = 640;
   const cx = width / 2;
   const cy = height / 2;
-  const rx = 260;
+  const rx = 250;
   const ry = 250;
   const maxCount = Math.max(1, ...nodes.map((node) => node.count));
 
@@ -472,12 +474,12 @@ function TidyNetwork({
             const labelX = anchor === 'start' ? x + r + 6 : anchor === 'end' ? x - r - 6 : x;
             const labelY = anchor === 'middle' ? (Math.sin(angle) < 0 ? y - r - 8 : y + r + 16) : y + 4;
             const href = node.item ? linkFor?.(node.item) : undefined;
-            const label = `${node.label.length > 48 ? `${node.label.slice(0, 46)}…` : node.label} (${node.count})`;
+            const label = `${truncate(node.label, 40)} (${node.count})`;
             const content = (
               <g>
                 <title>{`${node.label}: ${node.count} studies`}</title>
                 <circle cx={x} cy={y} r={r} fill={node.color} stroke="#fff" strokeWidth={2} />
-                <text x={labelX} y={labelY} textAnchor={anchor} fontSize={13} fill="#1f2937">
+                <text x={labelX} y={labelY} textAnchor={anchor} fontSize={14} fill="#1f2937">
                   {label}
                 </text>
               </g>

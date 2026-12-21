@@ -42,7 +42,7 @@ export function displayName(name: string): string {
       const bare = word.replace(/[(),:;]/g, '');
       if (ACRONYMS.has(bare) || /^([a-z]\.){2,}$/.test(bare)) return word.toUpperCase();
       if (index > 0 && small.has(word)) return word;
-      return word.replace(/(^|[-(/"'])([a-z\u00e0-\u00ff])/g, (_, pre: string, ch: string) => pre + ch.toUpperCase());
+      return word.replace(/(^|[-(/"\u201c])([a-z\u00e0-\u00ff])/g, (_, pre: string, ch: string) => pre + ch.toUpperCase());
     })
     .join(' ');
 }

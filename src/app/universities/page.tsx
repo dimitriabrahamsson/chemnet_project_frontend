@@ -288,7 +288,7 @@ export default function UniversitiesPage() {
         )}
 
         {/* Examples Section */}
-        {examples.length > 0 && (
+        {examples.length > 0 && !searchResults?.success && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
             <h3 className="text-lg font-medium text-gray-900 mb-4">Try these example universities:</h3>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
