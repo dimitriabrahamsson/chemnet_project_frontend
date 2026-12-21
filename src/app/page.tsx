@@ -97,7 +97,7 @@ export default function Home() {
                   The studies used were from the Environmental Science and Technology journal within ACS Publications.
                 </p>
                 <p className="text-gray-700">
-                  Currently, the studies included in this project are the studies from 2012 to 2024.
+                  Currently, the studies included in this project are the studies from 2012 to 2025.
                   There are plans to expand the database to include studies from more years in the future, and to include studies from other journals.
                 </p>
               </div>
