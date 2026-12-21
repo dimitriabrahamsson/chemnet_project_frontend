@@ -21,7 +21,7 @@ const CONNECTION_DISPLAY_NAMES: Record<string, string> = {
 };
 
 function renderCategoryText(text: string): React.ReactNode {
-  const match = text.match(/^(.*?)(\[(Government|University|Foundation|Company|Unknown)\])(.*)$/);
+  const match = text.match(/^(.*?)(\[(Government|University|Foundation|Company|Industry Nonprofit|Unknown)\])(.*)$/);
   if (!match) {
     return text;
   }

@@ -27,6 +27,7 @@ export default function FundingPage() {
             <li>• <strong>University:</strong> Academic institutions and research centers</li>
             <li>• <strong>Foundation:</strong> Private foundations and non-profit organizations</li>
             <li>• <strong>Company:</strong> Corporate sponsors and industry partners</li>
+            <li>• <strong>Industry-funded nonprofit:</strong> Trade associations, industry research institutes and corporate foundations, which can act as proxies for industry</li>
             <li>• <strong>Click any source</strong> to see detailed chemicals and affiliations</li>
           </ul>
         </div>

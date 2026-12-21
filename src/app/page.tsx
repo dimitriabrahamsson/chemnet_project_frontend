@@ -104,7 +104,7 @@ export default function Home() {
               <div className="bg-white rounded-lg p-6 shadow">
                 <h3 className="text-xl font-semibold text-gray-900 mb-2">Classification System</h3>
                 <p className="text-gray-700">
-                  Funding sources and researchers are automatically classified by type (Government, University, Foundation, Company) 
+                  Funding sources and researchers are automatically classified by type (Government, University, Foundation, Company, Industry-funded nonprofit) 
                   using parsing of text. The classification system is still being worked on so some current classifications may be inaccurate.
                 </p>
               </div>
