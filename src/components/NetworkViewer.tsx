@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import ConnectionsDetails from './ConnectionsDetails';
+import ResultCharts from './ResultCharts';
+import type { ConnectionItem } from '@/utils/parseConnections';
 import { API_BASE_URL, type ConnectionsMap } from '@/services/api';
 
 interface NetworkViewerProps {
@@ -11,9 +13,24 @@ interface NetworkViewerProps {
   connections?: ConnectionsMap;
   title?: string;
   isGraphLoading?: boolean;
+  /** When given, show the ranked chart, flow and network views, with the graph below as a tab. */
+  chartItems?: ConnectionItem[];
+  centerLabel?: string;
+  itemNoun?: string;
+  linkFor?: (item: ConnectionItem) => string | undefined;
 }
 
-export default function NetworkViewer({ iframeUrl, graphHtml, connections, title, isGraphLoading = false }: NetworkViewerProps) {
+export default function NetworkViewer({
+  iframeUrl,
+  graphHtml,
+  connections,
+  title,
+  isGraphLoading = false,
+  chartItems,
+  centerLabel,
+  itemNoun = 'connections',
+  linkFor,
+}: NetworkViewerProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   if (!iframeUrl && !graphHtml && !connections && !isGraphLoading) {
@@ -24,13 +41,7 @@ export default function NetworkViewer({ iframeUrl, graphHtml, connections, title
   const fullIframeUrl = iframeUrl ? `${baseUrl}${iframeUrl}` : '';
   const iframeSrcProps = graphHtml ? { srcDoc: graphHtml } : iframeUrl ? { src: fullIframeUrl } : {};
 
-  return (
-    <div className="w-full space-y-6">
-      {title && (
-        <h2 className="text-2xl font-bold text-gray-800">{title}</h2>
-      )}
-      
-      {/* Network Visualization */}
+  const graphView = (
       <div className="border border-gray-300 rounded-lg overflow-hidden bg-white shadow-sm">
         <div className="flex justify-between items-center p-3 bg-gray-50 border-b border-gray-300">
           <h3 className="font-medium text-gray-700">Network Visualization (<span className="font-bold text-black">Scroll Within Graph Window to See More</span>)</h3>
@@ -87,6 +98,25 @@ export default function NetworkViewer({ iframeUrl, graphHtml, connections, title
           )}
         </div>
       </div>
+  );
+
+  return (
+    <div className="w-full space-y-6">
+      {title && (
+        <h2 className="text-2xl font-bold text-gray-800">{title}</h2>
+      )}
+      
+      {chartItems ? (
+        <ResultCharts
+          items={chartItems}
+          centerLabel={centerLabel || ''}
+          itemNoun={itemNoun}
+          linkFor={linkFor}
+          detailedGraph={graphView}
+        />
+      ) : (
+        graphView
+      )}
 
       {/* Connections Details */}
       {connections && (

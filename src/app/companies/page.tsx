@@ -7,6 +7,8 @@ import { companyApi, handleApiError, CompanySearchResponse, CompanySearchRequest
 import { Search, Building2 } from 'lucide-react';
 import ErrorMessage from '@/components/ErrorMessage';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
+import { parseConnectionItems } from '@/utils/parseConnections';
+import { linkForConnection, nounForConnection } from '@/utils/searchLinks';
 import SingletonFilterModal from '@/components/SingletonFilterModal';
 import { extractCountFromString } from '@/utils/extractCount';
 import { useConnectionThreshold } from '@/hooks/useConnectionThreshold';
@@ -155,6 +157,12 @@ export default function CompaniesPage() {
   const handleExampleClick = (exampleCompany: string) => {
     runSearch({ company: exampleCompany, category, chemicalGroup, sepCountry });
   };
+
+  const resultKey = !lastQuery
+    ? 'Affiliations'
+    : lastQuery.category === 'Affiliations'
+      ? (lastQuery.sepCountry ? 'Countries' : 'Affiliations')
+      : lastQuery.category;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -382,7 +390,11 @@ export default function CompaniesPage() {
               graphHtml={searchResults.graph_html}
               connections={searchResults.connections}
               isGraphLoading={isGraphLoading}
-              title={`Funding Source Network: ${searchResults.company} (${category})`}
+              title={`Funding Source Network: ${searchResults.company} (${resultKey})`}
+              chartItems={parseConnectionItems(searchResults.connections?.[resultKey])}
+              centerLabel={searchResults.company || ''}
+              itemNoun={nounForConnection(resultKey)}
+              linkFor={linkForConnection(resultKey)}
             />
           </div>
         )}
