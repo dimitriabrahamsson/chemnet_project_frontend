@@ -283,7 +283,7 @@ export const researcherApi = {
 
 export const fundingApi = {
   // Get funding table data
-  getFundingTable: async (options?: { category?: 'all' | 'government' | 'university' | 'foundation' | 'company' | 'unknown'; topN?: number }): Promise<FundingTableResponse> => {
+  getFundingTable: async (options?: { category?: 'all' | 'government' | 'university' | 'foundation' | 'company' | 'industry nonprofit' | 'unknown'; topN?: number }): Promise<FundingTableResponse> => {
     try {
       const params = new URLSearchParams();
       if (options?.category) {

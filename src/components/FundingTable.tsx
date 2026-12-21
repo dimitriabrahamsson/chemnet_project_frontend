@@ -3,17 +3,17 @@
 import { useState, useEffect } from 'react';
 import { Building2, AlertCircle, X, ExternalLink } from 'lucide-react';
 import { fundingApi, FundingData, CompanyDetailsResponse } from '../services/api';
-import { getCategoryColor } from '@/constants/categories';
+import { formatCategoryDisplayName, getCategoryColor } from '@/constants/categories';
 import { debugError } from '@/utils/logger';
 
 interface FundingTableProps {
   className?: string;
 }
 
-type FundingCategoryFilter = 'all' | 'government' | 'university' | 'foundation' | 'company' | 'unknown';
+type FundingCategoryFilter = 'all' | 'government' | 'university' | 'foundation' | 'company' | 'industry nonprofit' | 'unknown';
 
 const formatClassificationLabel = (classification: string) => {
-  return classification.toLowerCase() === 'unknown' ? 'Not Recognized' : classification;
+  return formatCategoryDisplayName(normalizeCategoryKey(classification));
 };
 
 const normalizeCategoryKey = (classification: string) => {
@@ -22,6 +22,7 @@ const normalizeCategoryKey = (classification: string) => {
   if (normalized === 'university') return 'University';
   if (normalized === 'foundation') return 'Foundation';
   if (normalized === 'company') return 'Company';
+  if (normalized === 'industry nonprofit') return 'Industry Nonprofit';
   return 'Unknown';
 };
 
@@ -40,6 +41,7 @@ const FundingTable: React.FC<FundingTableProps> = ({ className = '' }) => {
     { value: 'university', label: 'University' },
     { value: 'foundation', label: 'Foundation' },
     { value: 'company', label: 'Company' },
+    { value: 'industry nonprofit', label: 'Industry-funded nonprofit' },
     { value: 'unknown', label: 'Not Recognized' },
   ];
 
@@ -78,6 +80,7 @@ const FundingTable: React.FC<FundingTableProps> = ({ className = '' }) => {
       case '#7B4B94': return 'bg-[#7B4B94] text-white hover:bg-[#7B4B94]';
       case '#B7E3CC': return 'bg-[#B7E3CC] text-black hover:bg-[#B7E3CC]';
       case '#7D82B8': return 'bg-[#7D82B8] text-white hover:bg-[#7D82B8]';
+      case '#3E4A89': return 'bg-[#3E4A89] text-white hover:bg-[#3E4A89]';
       default: return 'bg-[#FFC145] text-black hover:bg-[#FFC145]';
     }
   };
@@ -88,6 +91,7 @@ const FundingTable: React.FC<FundingTableProps> = ({ className = '' }) => {
       case '#7B4B94': return 'bg-[#7B4B94] text-white';
       case '#B7E3CC': return 'bg-[#B7E3CC] text-black';
       case '#7D82B8': return 'bg-[#7D82B8] text-white';
+      case '#3E4A89': return 'bg-[#3E4A89] text-white';
       default: return 'bg-[#FFC145] text-black';
     }
   };
@@ -183,6 +187,10 @@ const FundingTable: React.FC<FundingTableProps> = ({ className = '' }) => {
         <span className="flex items-center">
           <span className="inline-block w-4 h-4 rounded mr-2 bg-[#B7E3CC]"></span>
           <span className="text-sm text-gray-700">Foundation</span>
+        </span>
+        <span className="flex items-center">
+          <span className="inline-block w-4 h-4 rounded mr-2 bg-[#3E4A89]"></span>
+          <span className="text-sm text-gray-700">Industry-funded nonprofit</span>
         </span>
         <span className="flex items-center">
           <span className="inline-block w-4 h-4 rounded mr-2 bg-[#FFC145]"></span>
