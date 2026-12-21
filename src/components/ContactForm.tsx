@@ -6,7 +6,8 @@ import ErrorMessage from './ErrorMessage';
 
 // Web3Forms delivers submissions by email to the address the key was created for,
 // so that address never appears in the page. The key is safe to expose publicly.
-const WEB3FORMS_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
+// NEXT_PUBLIC_WEB3FORMS_KEY can override it, e.g. for a test form.
+const WEB3FORMS_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_KEY || '18a405d0-5d0a-476f-a0b2-f90d53a3cdcc';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
