@@ -53,7 +53,9 @@ export default function EditorialPolicyPage() {
         <p className="mt-2">
           Profiles are written for companies and industry-funded nonprofits, starting with those that fund the most
           studies in the database. A funder without a profile is marked &ldquo;not yet reviewed&rdquo;, which is not
-          the same as having no record. Drafts are prepared with AI assistance; every source is opened and checked, and
+          the same as having no record. Funders that appear in two or more studies but have no full profile yet get a
+          short description of who they are, cited to their own website or an official source, marked as not yet
+          reviewed. Drafts are prepared with AI assistance; every source is opened and checked, and
           each profile shows the date it was last reviewed. Profiles are re-checked at least once a year.
         </p>
 
