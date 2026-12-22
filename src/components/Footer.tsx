@@ -14,7 +14,7 @@ export default function Footer() {
         <div className="flex-[1_1_260px]">
           <p className="text-white font-semibold mb-2">How funders are classified</p>
           <p>
-            Government, university, foundation, company or industry-funded nonprofit. Classification is ongoing and
+            Government, university, foundation, corporate or industry-backed. Classification is ongoing and
             some funders may be misclassified.
           </p>
         </div>
