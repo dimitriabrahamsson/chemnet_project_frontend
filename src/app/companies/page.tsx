@@ -13,6 +13,7 @@ import SingletonFilterModal from '@/components/SingletonFilterModal';
 import { extractCountFromString } from '@/utils/extractCount';
 import { useConnectionThreshold } from '@/hooks/useConnectionThreshold';
 import { useInitialExamples } from '@/hooks/useInitialExamples';
+import FunderProfile, { TrackRecordNotReviewed, hasTrackRecordSection } from '@/components/FunderProfile';
 
 export default function CompaniesPage() {
   const [searchResults, setSearchResults] = useState<CompanySearchResponse | null>(null);
@@ -336,6 +337,11 @@ export default function CompaniesPage() {
             )}
           </div>
         )}
+        {searchResults?.success && searchResults.profile && <FunderProfile profile={searchResults.profile} />}
+        {searchResults?.success && !searchResults.profile && searchResults.company &&
+          hasTrackRecordSection(searchResults.classification?.category) && (
+            <TrackRecordNotReviewed funder={searchResults.company} />
+          )}
         {searchResults?.success && searchResults.classification && (
           <section className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
             <h2 className="text-lg font-semibold text-gray-900">
