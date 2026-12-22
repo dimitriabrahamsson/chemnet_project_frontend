@@ -31,6 +31,8 @@ export interface ChemicalSearchRequest {
 export interface ChemicalSearchResponse {
   success: boolean;
   chemical?: string;
+  /** Groups the chemical belongs to ("Organic", "PFAS", ...). */
+  chemical_groups?: string[];
   inchikey?: string;
   iframe_url?: string;
   graph_html?: string | null;
@@ -52,7 +54,8 @@ export interface ChemicalSearchResponse {
 export interface CompanySearchRequest {
   company: string;
   category?: 'Affiliations' | 'Chemicals' | 'Researchers' | 'Universities';
-  chemical_group?: 'All' | 'Organic';
+  /** A group from CHEMICAL_GROUP_OPTIONS (constants/chemicalGroups.ts). */
+  chemical_group?: string;
   sep_country?: boolean;
 }
 
@@ -113,7 +116,8 @@ export interface CompanySearchResponse {
 export interface UniversitySearchRequest {
   university: string;
   category?: 'Chemicals' | 'Funding Sources';
-  chemical_group?: 'All' | 'Organic';
+  /** A group from CHEMICAL_GROUP_OPTIONS (constants/chemicalGroups.ts). */
+  chemical_group?: string;
 }
 
 export interface UniversitySearchResponse {
