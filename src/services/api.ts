@@ -84,6 +84,7 @@ export interface FunderProfile {
   summary: string;
   last_reviewed: string;
   record: FunderProfileEntry[];
+  summary_sources?: FunderProfileSource[];
 }
 
 export interface CompanySearchResponse {
