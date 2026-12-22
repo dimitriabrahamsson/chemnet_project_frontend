@@ -51,7 +51,7 @@ export default function EditorialPolicyPage() {
 
         <h2 className="font-display text-xl font-bold text-gray-900 mt-8">Coverage and review</h2>
         <p className="mt-2">
-          Profiles are written for companies and industry-funded nonprofits, starting with those that fund the most
+          Profiles are written for corporate and industry-backed funders, starting with those that fund the most
           studies in the database. A funder without a profile is marked &ldquo;not yet reviewed&rdquo;, which is not
           the same as having no record. Funders that appear in two or more studies but have no full profile yet get a
           short description of who they are, cited to their own website or an official source, marked as not yet

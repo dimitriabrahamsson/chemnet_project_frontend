@@ -1,7 +1,7 @@
 /**
  * Funder type colours. Public and academic money is cool (blue, purple, teal);
- * industry money is warm (brick red for companies, amber for industry-funded
- * nonprofits). Unrecognised funders are grey.
+ * industry money is warm (brick red for corporate funders, amber for
+ * industry-backed nonprofits). Unrecognised funders are grey.
  */
 export const CATEGORY_COLORS: Record<string, string> = {
   Government: '#2F5D8C',
@@ -24,7 +24,11 @@ export const CATEGORY_TEXT_COLORS: Record<string, string> = {
 
 export const CATEGORY_DISPLAY_NAMES: Record<string, string> = {
   Unknown: 'Not Recognized',
-  'Industry Nonprofit': 'Industry-funded nonprofit',
+  // A company's own money.
+  Company: 'Corporate',
+  // Trade associations, industry research institutes and corporate
+  // foundations, funded mainly by an industry.
+  'Industry Nonprofit': 'Industry-backed',
 };
 
 export const getCategoryColor = (category: string): string => {

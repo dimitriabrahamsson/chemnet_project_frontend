@@ -180,6 +180,38 @@ export interface FundingTableResponse {
   top_n?: number;
 }
 
+export interface FunderFamilyMember {
+  name: string;
+  studies: number;
+  rank: number;
+  symbol: string;
+}
+
+export interface FunderFamily {
+  id: string;
+  name: string;
+  type: string;
+  slot: 'group' | 'series';
+  position: number;
+  size: number;
+  funders: number;
+  studies: number;
+  members: FunderFamilyMember[];
+}
+
+export interface FunderFamiliesResponse {
+  success: boolean;
+  families?: FunderFamily[];
+  total_funders?: number;
+  message?: string;
+}
+
+export interface FunderFamilyResponse {
+  success: boolean;
+  family?: FunderFamily;
+  message?: string;
+}
+
 export interface CompanyDetailsResponse {
   success: boolean;
   company_name?: string;
@@ -330,6 +362,28 @@ export const fundingApi = {
         success: false,
         message: 'Failed to load funding data'
       };
+    }
+  },
+
+  // Funders grouped into families, for the periodic table of funders
+  getFunderFamilies: async (): Promise<FunderFamiliesResponse> => {
+    try {
+      const response = await apiClient.get('/funder-families/');
+      return response.data;
+    } catch (error) {
+      debugError('Funder families API error:', error);
+      return { success: false, message: 'Could not load the funders. The server may be starting up; try again in a minute.' };
+    }
+  },
+
+  // Every funder in one family
+  getFunderFamily: async (familyId: string): Promise<FunderFamilyResponse> => {
+    try {
+      const response = await apiClient.get(`/funder-families/?family=${encodeURIComponent(familyId)}`);
+      return response.data;
+    } catch (error) {
+      debugError('Funder family API error:', error);
+      return { success: false, message: 'Could not load this family.' };
     }
   },
 

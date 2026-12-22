@@ -187,7 +187,7 @@ function RankedChart({
           />
           <Stat
             value={pct(industryCount)}
-            label={`from industry (${companies} ${companies === 1 ? 'company' : 'companies'}, ${industryNonprofits} industry-funded ${industryNonprofits === 1 ? 'nonprofit' : 'nonprofits'})`}
+            label={`from industry (${companies} corporate, ${industryNonprofits} industry-backed ${companies + industryNonprofits === 1 ? 'funder' : 'funders'})`}
             highlight
           />
         </div>
