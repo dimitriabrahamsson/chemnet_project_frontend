@@ -3,6 +3,8 @@
 import { useState, useRef } from 'react';
 import Navigation from '@/components/Navigation';
 import NetworkViewer from '@/components/NetworkViewer';
+import ChemicalGroupSelect from '@/components/ChemicalGroupSelect';
+import { resolveChemicalGroup } from '@/constants/chemicalGroups';
 import { companyApi, handleApiError, CompanySearchResponse, CompanySearchRequest } from '@/services/api';
 import { Search, Building2, ExternalLink } from 'lucide-react';
 import ErrorMessage from '@/components/ErrorMessage';
@@ -40,7 +42,6 @@ export default function CompaniesPage() {
   const [sepCountry, setSepCountry] = useState(false);
 
   const categoryOptions = ['Affiliations', 'Chemicals', 'Researchers', 'Universities'];
-  const chemicalGroupOptions = ['All', 'Organic'];
 
   type CompanyQuery = { company: string; category: string; chemicalGroup: string; sepCountry: boolean };
   const [lastQuery, setLastQuery] = useState<CompanyQuery | null>(null);
@@ -66,7 +67,7 @@ export default function CompaniesPage() {
     const query: CompanyQuery = {
       company: name,
       category: urlCategory && categoryOptions.includes(urlCategory) ? urlCategory : 'Affiliations',
-      chemicalGroup: params.get('group') === 'Organic' ? 'Organic' : 'All',
+      chemicalGroup: resolveChemicalGroup(params.get('group')),
       sepCountry: params.get('by_country') === '1',
     };
     setCompany(query.company);
@@ -248,20 +249,16 @@ export default function CompaniesPage() {
 
               {/* Chemical Group (only for Chemicals category) */}
               {category === 'Chemicals' && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Chemical Group
-                  </label>
-                  <select
-                    value={chemicalGroup}
-                    onChange={(e) => setChemicalGroup(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-green-600"
-                  >
-                    {chemicalGroupOptions.map(option => (
-                      <option key={option} value={option}>{option}</option>
-                    ))}
-                  </select>
-                </div>
+                <ChemicalGroupSelect
+                  value={chemicalGroup}
+                  onChange={(group) => {
+                    setChemicalGroup(group);
+                    // Changing the group of a finished search shows the new group at once.
+                    if (lastQuery && lastQuery.category === 'Chemicals') {
+                      runSearch({ ...lastQuery, chemicalGroup: group });
+                    }
+                  }}
+                />
               )}
 
               {/* Separate by Country (only for Affiliations category) */}
@@ -399,7 +396,7 @@ export default function CompaniesPage() {
               graphHtml={searchResults.graph_html}
               connections={searchResults.connections}
               isGraphLoading={isGraphLoading}
-              title={`Funding Source Network: ${searchResults.company} (${resultKey})`}
+              title={`Funding Source Network: ${searchResults.company} (${resultKey}${resultKey === 'Chemicals' && lastQuery?.chemicalGroup && lastQuery.chemicalGroup !== 'All' ? `: ${lastQuery.chemicalGroup}` : ''})`}
               chartItems={parseConnectionItems(searchResults.connections?.[resultKey])}
               centerLabel={searchResults.company || ''}
               itemNoun={nounForConnection(resultKey)}

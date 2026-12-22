@@ -294,6 +294,15 @@ export default function ChemicalsPage() {
                 {/* Text Information */}
                 <div className="flex-1 text-green-700">
                   <p className="font-medium text-gray-800 mb-2">{searchResults.chemical}</p>
+                  {searchResults.chemical_groups && searchResults.chemical_groups.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mb-3" aria-label="Chemical groups">
+                      {searchResults.chemical_groups.map((group) => (
+                        <span key={group} className="rounded-full border border-rule bg-white px-2 py-0.5 text-xs font-medium text-ink-soft">
+                          {group}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   {searchResults.description ? (
                     <>
                       {parsedDescription.mainText ? (
