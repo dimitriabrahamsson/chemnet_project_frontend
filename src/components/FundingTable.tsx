@@ -276,10 +276,10 @@ const FundingTable: React.FC<FundingTableProps> = ({ className = '' }) => {
                             href={companyDetails.description.url} 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            className="text-blue-600 hover:text-blue-800 text-sm font-medium inline-flex items-center gap-1"
+                            className="inline-flex items-center gap-1.5 text-sm font-medium text-accent underline underline-offset-2 decoration-accent/40 hover:decoration-accent"
                           >
-                            📖 Read more on Wikipedia 
-                            <ExternalLink size={12} />
+                            Read more on Wikipedia
+                            <ExternalLink size={13} aria-hidden="true" />
                           </a>
                         )}
                       </div>

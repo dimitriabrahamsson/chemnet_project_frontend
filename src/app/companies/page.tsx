@@ -4,7 +4,7 @@ import { useState, useRef } from 'react';
 import Navigation from '@/components/Navigation';
 import NetworkViewer from '@/components/NetworkViewer';
 import { companyApi, handleApiError, CompanySearchResponse, CompanySearchRequest } from '@/services/api';
-import { Search, Building2 } from 'lucide-react';
+import { Search, Building2, ExternalLink } from 'lucide-react';
 import ErrorMessage from '@/components/ErrorMessage';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
 import { parseConnectionItems } from '@/utils/parseConnections';
@@ -328,9 +328,10 @@ export default function CompaniesPage() {
                 href={searchResults.description.url} 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="text-blue-600 hover:text-blue-800 font-medium"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-accent underline underline-offset-2 decoration-accent/40 hover:decoration-accent"
               >
-                📖 Read more on Wikipedia →
+                Read more on Wikipedia
+                <ExternalLink size={13} aria-hidden="true" />
               </a>
             )}
           </div>

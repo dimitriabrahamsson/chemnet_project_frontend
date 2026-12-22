@@ -577,7 +577,7 @@ export default function FundingSourceDrilldown() {
 
         {!selectedCategory && (
           <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-6">
-            <p className="text-blue-900 font-semibold mb-2">💡 How to Use</p>
+            <p className="text-blue-900 font-semibold mb-2">How to use</p>
             <ul className="text-blue-800 text-sm space-y-1">
               <li>• Click a bar or table row to drill down into that category</li>
               <li>• See the top 20 funding sources within each category</li>
