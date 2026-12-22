@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     template: "%s | ChemNet Explorer",
   },
   description:
-    "Explore who funds environmental chemistry research: chemicals, funding sources, universities and researchers in Environmental Science & Technology studies, 2012-2025.",
+    "Explore who funds environmental chemistry research: chemicals, funding sources, universities and researchers in Environmental Science & Technology studies, 2002-2024.",
 };
 
 export default function RootLayout({

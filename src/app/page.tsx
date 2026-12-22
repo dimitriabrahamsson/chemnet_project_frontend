@@ -100,7 +100,7 @@ export default function Home() {
                   The studies used were from the Environmental Science and Technology journal within ACS Publications.
                 </p>
                 <p className="text-gray-700">
-                  Currently, the studies included in this project are the studies from 2012 to 2025.
+                  Currently, the studies included in this project are every research paper published from 2002 to 2024 (37,284 papers). Funding information is available mainly from 2014 on.
                   There are plans to expand the database to include studies from more years in the future, and to include studies from other journals.
                 </p>
               </div>
