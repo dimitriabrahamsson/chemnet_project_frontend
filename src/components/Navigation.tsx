@@ -25,19 +25,19 @@ export default function Navigation() {
     const active = isActive(href);
     const base = mobile ? 'block px-3 py-2 rounded-md' : 'py-5 border-b-2';
     if (active) {
-      return `${base} font-semibold text-blue-700 ${mobile ? 'bg-blue-50' : 'border-blue-600'}`;
+      return `${base} font-semibold text-ink ${mobile ? 'bg-paper-dark' : 'border-accent'}`;
     }
-    return `${base} text-gray-600 hover:text-gray-900 ${mobile ? 'hover:bg-gray-50' : 'border-transparent'}`;
+    return `${base} text-ink-soft hover:text-ink ${mobile ? 'hover:bg-paper-dark' : 'border-transparent hover:border-rule'}`;
   };
 
   return (
-    <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-20">
-      <div className="max-w-6xl mx-auto px-4">
+    <nav className="bg-paper/95 backdrop-blur border-b border-rule sticky top-0 z-20">
+      <div className="max-w-6xl mx-auto px-4 sm:px-8">
         <div className="flex justify-between items-center h-16">
-          <Link href="/" className="text-xl font-bold text-blue-600 hover:text-blue-700">
-            ChemNet Explorer
+          <Link href="/" className="font-display text-[22px] font-bold tracking-tight text-ink" aria-label="Chemical Funding Atlas, home">
+            Chemical Funding <span className="text-accent">Atlas</span>
           </Link>
-          <div className="hidden lg:flex space-x-6 h-16 items-center">
+          <div className="hidden lg:flex space-x-6 h-16 items-center text-[15px]">
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
@@ -51,7 +51,7 @@ export default function Navigation() {
           </div>
           <button
             type="button"
-            className="lg:hidden p-2 rounded-md text-gray-600 hover:bg-gray-100"
+            className="lg:hidden p-2 rounded-md text-ink hover:bg-paper-dark"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}

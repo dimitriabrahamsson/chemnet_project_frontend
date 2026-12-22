@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import Navigation from '@/components/Navigation';
 import { buildApiUrl } from '@/services/api';
 import { debugError } from '@/utils/logger';
+import { getCategoryColor } from '@/constants/categories';
 import {
   PieChart,
   Pie,
@@ -150,7 +151,7 @@ export default function FundingSourceDrilldown() {
             // Newer API: count studies, not funder mentions.
             setData(
               categories
-                .map((row) => ({ ...row, value: perStudy[row.name] ?? 0 }))
+                .map((row) => ({ ...row, color: getCategoryColor(row.name), value: perStudy[row.name] ?? 0 }))
                 .filter((row) => row.value > 0)
                 .sort((a, b) => b.value - a.value),
             );
@@ -158,7 +159,7 @@ export default function FundingSourceDrilldown() {
             setStudiesWithoutFunding(json.studiesWithoutFunding ?? null);
             setStudiesByCategory(perStudy);
           } else {
-            setData(categories);
+            setData(categories.map((row) => ({ ...row, color: getCategoryColor(row.name) })));
             setTotalStudies(json.overallTotal || json.total || 0);
             setStudiesWithoutFunding(null);
             setStudiesByCategory(null);
@@ -171,7 +172,10 @@ export default function FundingSourceDrilldown() {
           setSourceStudyCount(0);
           setSourceStudiesError('');
         } else if (json.mode === 'drilldown') {
-          setData(json.drilldownData || []);
+          setData((json.drilldownData || []).map((row) => ({
+            ...row,
+            color: row.category ? getCategoryColor(row.category) : row.color,
+          })));
           const mentions = json.categoryTotal || 0;
           const categoryStudies = selectedCategory ? studiesByCategory?.[selectedCategory] : undefined;
           setCategoryTotal(categoryStudies ?? mentions);
@@ -232,7 +236,7 @@ export default function FundingSourceDrilldown() {
       top.push({
         name: OTHER_KEY,
         value: rest,
-        color: '#9ca3af',
+        color: '#C9CDD3',
         displayName: 'All other sources',
         fillOpacity: 1,
       });
@@ -280,7 +284,7 @@ export default function FundingSourceDrilldown() {
           y={0}
           dy={10}
           textAnchor="end"
-          fill="#374151"
+          fill="#3A4458"
           fontSize={11}
           transform="rotate(-45)"
           style={{ cursor: 'pointer' }}
@@ -323,11 +327,11 @@ export default function FundingSourceDrilldown() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-100">
+    <div className="min-h-screen bg-gray-50">
       <Navigation />
       <div className="max-w-7xl mx-auto px-4 py-8">
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">Funding Source Analysis</h1>
+          <h1 className="text-4xl sm:text-5xl font-bold text-ink mb-3">Funding Source Analysis</h1>
           <p className="text-xl text-gray-600">
             {selectedCategory ? (
               <>
@@ -464,7 +468,7 @@ export default function FundingSourceDrilldown() {
                   interval={0}
                   tick={<CustomXAxisTick />}
                 />
-                <YAxis tick={{ fontSize: 11, fill: '#374151' }} />
+                <YAxis tick={{ fontSize: 11, fill: '#3A4458' }} />
                 <Tooltip content={<CustomTooltip />} />
                 <Bar
                   dataKey="value"

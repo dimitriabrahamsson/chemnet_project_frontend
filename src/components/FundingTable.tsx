@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Building2, AlertCircle, X, ExternalLink } from 'lucide-react';
 import { fundingApi, FundingData, CompanyDetailsResponse } from '../services/api';
-import { formatCategoryDisplayName, getCategoryColor } from '@/constants/categories';
+import { CATEGORY_COLORS, formatCategoryDisplayName, getCategoryColor, getCategoryTextColor } from '@/constants/categories';
 import { debugError } from '@/utils/logger';
 
 interface FundingTableProps {
@@ -74,26 +74,9 @@ const FundingTable: React.FC<FundingTableProps> = ({ className = '' }) => {
     }
   };
 
-  const getClassificationColor = (classification: string) => {
-    switch (getCategoryColor(normalizeCategoryKey(classification))) {
-      case '#DD403A': return 'bg-[#DD403A] text-white hover:bg-[#DD403A]';
-      case '#7B4B94': return 'bg-[#7B4B94] text-white hover:bg-[#7B4B94]';
-      case '#B7E3CC': return 'bg-[#B7E3CC] text-black hover:bg-[#B7E3CC]';
-      case '#7D82B8': return 'bg-[#7D82B8] text-white hover:bg-[#7D82B8]';
-      case '#3E4A89': return 'bg-[#3E4A89] text-white hover:bg-[#3E4A89]';
-      default: return 'bg-[#FFC145] text-black hover:bg-[#FFC145]';
-    }
-  };
-
-  const getClassificationBadgeColor = (classification: string) => {
-    switch (getCategoryColor(normalizeCategoryKey(classification))) {
-      case '#DD403A': return 'bg-[#DD403A] text-white';
-      case '#7B4B94': return 'bg-[#7B4B94] text-white';
-      case '#B7E3CC': return 'bg-[#B7E3CC] text-black';
-      case '#7D82B8': return 'bg-[#7D82B8] text-white';
-      case '#3E4A89': return 'bg-[#3E4A89] text-white';
-      default: return 'bg-[#FFC145] text-black';
-    }
+  const getClassificationStyle = (classification: string): React.CSSProperties => {
+    const key = normalizeCategoryKey(classification);
+    return { backgroundColor: getCategoryColor(key), color: getCategoryTextColor(key) };
   };
 
   const handleCompanyClick = async (company: FundingData) => {
@@ -171,31 +154,13 @@ const FundingTable: React.FC<FundingTableProps> = ({ className = '' }) => {
       </div>
 
       {/* Color Code Legend */}
-      <div className="mb-4 flex flex-wrap items-center justify-center gap-3">
-        <span className="flex items-center">
-          <span className="inline-block w-4 h-4 rounded mr-2 bg-[#DD403A]"></span>
-          <span className="text-sm text-gray-700">Government</span>
-        </span>
-        <span className="flex items-center">
-          <span className="inline-block w-4 h-4 rounded mr-2 bg-[#7B4B94]"></span>
-          <span className="text-sm text-gray-700">University</span>
-        </span>
-        <span className="flex items-center">
-          <span className="inline-block w-4 h-4 rounded mr-2 bg-[#7D82B8]"></span>
-          <span className="text-sm text-gray-700">Company</span>
-        </span>
-        <span className="flex items-center">
-          <span className="inline-block w-4 h-4 rounded mr-2 bg-[#B7E3CC]"></span>
-          <span className="text-sm text-gray-700">Foundation</span>
-        </span>
-        <span className="flex items-center">
-          <span className="inline-block w-4 h-4 rounded mr-2 bg-[#3E4A89]"></span>
-          <span className="text-sm text-gray-700">Industry-funded nonprofit</span>
-        </span>
-        <span className="flex items-center">
-          <span className="inline-block w-4 h-4 rounded mr-2 bg-[#FFC145]"></span>
-          <span className="text-sm text-gray-700">Not Recognized</span>
-        </span>
+      <div className="mb-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+        {Object.keys(CATEGORY_COLORS).map((key) => (
+          <span key={key} className="flex items-center">
+            <span className="inline-block w-3.5 h-3.5 rounded-sm mr-2" style={{ backgroundColor: getCategoryColor(key) }}></span>
+            <span className="text-sm text-gray-700">{formatCategoryDisplayName(key)}</span>
+          </span>
+        ))}
       </div>
 
       {/* Funding Grid */}
@@ -203,17 +168,12 @@ const FundingTable: React.FC<FundingTableProps> = ({ className = '' }) => {
         {fundingData.map((item, index) => (
           <div
             key={index}
-            className={`p-4 rounded-lg cursor-pointer transition-all transform hover:scale-105 shadow-md hover:shadow-lg border-2 border-transparent hover:border-gray-300 ${getClassificationColor(item.classification)}`}
+            className="p-4 rounded-md cursor-pointer transition-shadow shadow-sm hover:shadow-md border-2 border-transparent hover:border-gray-900"
+            style={getClassificationStyle(item.classification)}
             onClick={() => handleCompanyClick(item)}
           >
             <div
-              className="font-bold text-sm mb-2 leading-tight break-words overflow-hidden"
-              style={{
-                display: '-webkit-box',
-                WebkitLineClamp: 3,
-                WebkitBoxOrient: 'vertical',
-              }}
-              title={item.company}
+              className="font-semibold text-sm mb-2 leading-tight break-words"
             >
               {item.company}
             </div>
@@ -269,7 +229,7 @@ const FundingTable: React.FC<FundingTableProps> = ({ className = '' }) => {
               <div className="space-y-4">
                 <div className="border-b border-gray-100 pb-3">
                   <strong className="text-black">Classification:</strong>
-                  <span className={`ml-2 px-2 py-1 rounded text-xs font-bold ${getClassificationBadgeColor(selectedCompany.classification)}`}>
+                  <span className="ml-2 px-2 py-1 rounded text-xs font-bold" style={getClassificationStyle(selectedCompany.classification)}>
                     {formatClassificationLabel(selectedCompany.classification)}
                   </span>
                 </div>

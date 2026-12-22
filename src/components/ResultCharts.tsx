@@ -8,7 +8,7 @@ import { formatCategoryDisplayName, getCategoryColor } from '@/constants/categor
 import { ConnectionItem, displayName } from '@/utils/parseConnections';
 
 const CATEGORY_ORDER = ['Government', 'University', 'Foundation', 'Company', 'Industry Nonprofit', 'Unknown'];
-const DEFAULT_COLOR = '#2563EB';
+const DEFAULT_COLOR = '#2F5D8C';
 
 type View = 'ranked' | 'flow' | 'network' | 'detailed';
 
@@ -260,11 +260,11 @@ function FlowChart({ items, centerLabel, itemNoun }: { items: ConnectionItem[]; 
       const nodes: FlowNode[] = top.map((item) => ({ name: displayName(item.name), color: DEFAULT_COLOR }));
       const values = top.map((item) => item.count);
       if (rest.length > 0) {
-        nodes.push({ name: `${rest.length} other ${itemNoun}`, color: '#9ca3af' });
+        nodes.push({ name: `${rest.length} other ${itemNoun}`, color: '#A39E95' });
         values.push(rest.reduce((sum, item) => sum + item.count, 0));
       }
       const center = nodes.length;
-      nodes.push({ name: displayName(centerLabel), color: '#111827' });
+      nodes.push({ name: displayName(centerLabel), color: '#14213D' });
       return { nodes, links: values.map((value, index) => ({ source: index, target: center, value })) };
     }
     const categories = CATEGORY_ORDER.filter((category) => items.some((item) => (item.category || 'Unknown') === category));
@@ -298,7 +298,7 @@ function FlowChart({ items, centerLabel, itemNoun }: { items: ConnectionItem[]; 
         });
       }
     });
-    const center = nodeIndex(displayName(centerLabel), '#111827');
+    const center = nodeIndex(displayName(centerLabel), '#14213D');
     middle.forEach(({ index, category, value }) => {
       links.push({ source: categoryIndex[category], target: index, value });
       links.push({ source: index, target: center, value });
@@ -368,7 +368,7 @@ function FlowNodeShape({ x = 0, y = 0, width = 0, height = 0, payload }: SankeyN
         x={x + width + 6}
         y={y + height / 2}
         fontSize={12}
-        fill="#1f2937"
+        fill="#1F2A44"
         style={{ paintOrder: 'stroke', stroke: '#fff', strokeWidth: 3 }}
       >
         {labelLines(`${payload.name} (${payload.value})`, FLOW_LABEL_CHARS).map((line, index, lines) => (
@@ -402,7 +402,7 @@ function FlowLinkShape({
   linkWidth = 0,
   payload,
 }: SankeyLinkProps) {
-  const color = payload?.source?.color === '#111827' ? '#9ca3af' : payload?.source?.color || '#9ca3af';
+  const color = payload?.source?.color === '#14213D' ? '#A39E95' : payload?.source?.color || '#A39E95';
   return (
     <path
       d={`M${sourceX},${sourceY} C${sourceControlX},${sourceY} ${targetControlX},${targetY} ${targetX},${targetY}`}
@@ -451,7 +451,7 @@ function TidyNetwork({
     color: item.category ? getCategoryColor(item.category) : DEFAULT_COLOR,
   }));
   if (rest.length > 0) {
-    nodes.push({ label: `${rest.length} other ${itemNoun}`, count: restCount, color: '#d1d5db' });
+    nodes.push({ label: `${rest.length} other ${itemNoun}`, count: restCount, color: '#D2CDC3' });
   }
 
   const width = 1200;
@@ -540,7 +540,7 @@ function TidyNetwork({
               <g>
                 <title>{`${node.label}: ${node.count} studies`}</title>
                 <circle cx={x} cy={y} r={r} fill={node.color} stroke="#fff" strokeWidth={2} />
-                <text x={labelX} y={firstY} textAnchor={anchor} fontSize={14} fill="#1f2937" style={{ paintOrder: 'stroke', stroke: '#fff', strokeWidth: 4 }}>
+                <text x={labelX} y={firstY} textAnchor={anchor} fontSize={14} fill="#1F2A44" style={{ paintOrder: 'stroke', stroke: '#fff', strokeWidth: 4 }}>
                   {lines.map((line, lineIndex) => (
                     <tspan key={lineIndex} x={labelX} dy={lineIndex === 0 ? 0 : lineHeight}>
                       {line}
@@ -557,14 +557,14 @@ function TidyNetwork({
               <g key={`node-${node.label}`}>{content}</g>
             );
           })}
-          <circle cx={cx} cy={cy} r={18} fill="#111827" />
+          <circle cx={cx} cy={cy} r={18} fill="#14213D" />
           <text
             x={cx}
             y={cy + 38}
             textAnchor="middle"
             fontSize={15}
             fontWeight={700}
-            fill="#111827"
+            fill="#14213D"
             style={{ paintOrder: 'stroke', stroke: '#fff', strokeWidth: 5 }}
           >
             {displayName(centerLabel)}

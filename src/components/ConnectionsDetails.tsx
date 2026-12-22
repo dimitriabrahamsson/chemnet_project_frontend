@@ -88,9 +88,9 @@ const ConnectionsDetails: React.FC<ConnectionsDetailsProps> = ({ connections, ti
   };
 
   return (
-    <div className="mt-6 bg-blue-900 text-white rounded-lg p-6">
+    <div className="mt-6 bg-paper-dark border border-rule text-ink rounded-lg p-6">
       <div className="flex items-center gap-2 mb-4">
-        <Network size={24} className="text-blue-200" />
+        <Network size={24} className="text-accent" />
         <h3 className="text-xl font-semibold">{title}</h3>
       </div>
       
@@ -98,9 +98,9 @@ const ConnectionsDetails: React.FC<ConnectionsDetailsProps> = ({ connections, ti
         {Object.entries(connections).map(([key, items]) => (
           <details
             key={key}
-            className="bg-white rounded-md px-4 py-2"
+            className="bg-white border border-rule rounded-md px-4 py-2"
           >
-            <summary className="cursor-pointer font-semibold text-blue-900 select-none">
+            <summary className="cursor-pointer font-semibold text-ink select-none">
               {CONNECTION_DISPLAY_NAMES[key] ?? key}
             </summary>
 
