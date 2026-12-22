@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import FunderProfile from '@/components/FunderProfile';
 import { Building2, AlertCircle, X, ExternalLink } from 'lucide-react';
 import { fundingApi, FundingData, CompanyDetailsResponse } from '../services/api';
 import { CATEGORY_COLORS, formatCategoryDisplayName, getCategoryColor, getCategoryTextColor } from '@/constants/categories';
@@ -261,6 +262,12 @@ const FundingTable: React.FC<FundingTableProps> = ({ className = '' }) => {
                   </div>
                 </div>
                 
+                {companyDetails?.success && companyDetails.profile && (
+                  <div className="pb-3 border-b border-gray-200">
+                    <FunderProfile profile={companyDetails.profile} compact />
+                  </div>
+                )}
+
                 <div className="pb-3">
                   <strong className="text-black">Description:</strong>
                   <div className="mt-2">

@@ -67,6 +67,26 @@ export interface CompanyClassification {
   }>;
 }
 
+export interface FunderProfileSource {
+  label: string;
+  url: string;
+}
+
+export interface FunderProfileEntry {
+  period: string;
+  what: string;
+  outcome: string;
+  sources: FunderProfileSource[];
+}
+
+export interface FunderProfile {
+  funder: string;
+  summary: string;
+  last_reviewed: string;
+  record: FunderProfileEntry[];
+  summary_sources?: FunderProfileSource[];
+}
+
 export interface CompanySearchResponse {
   success: boolean;
   company?: string;
@@ -74,6 +94,7 @@ export interface CompanySearchResponse {
   graph_html?: string | null;
   connections?: ConnectionsMap;
   classification?: CompanyClassification;
+  profile?: FunderProfile | null;
   relationship_key?: Array<{ relation_type: string; label: string; description: string }>;
   description?: {
     title: string;
@@ -158,6 +179,7 @@ export interface CompanyDetailsResponse {
   company_name?: string;
   top_chemicals?: [string, number][];
   error?: string;
+  profile?: FunderProfile | null;
   description?: {
     title: string;
     description: string;
@@ -315,7 +337,8 @@ export const fundingApi = {
           success: true,
           company_name: response.data.company_name,
           top_chemicals: response.data.top_chemicals,
-          description: response.data.description
+          description: response.data.description,
+          profile: response.data.profile ?? null,
         };
       }
       
