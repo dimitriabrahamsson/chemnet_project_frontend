@@ -41,8 +41,8 @@ export function TrackRecordNotReviewed({ funder }: { funder: string }) {
     <section className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
       <h2 className="font-display text-xl font-bold text-gray-900">Track record</h2>
       <p className="mt-2 text-gray-700">
-        The documented record of {funder} has not been reviewed yet. Profiles are added largest funders first,
-        following our{' '}
+        The documented record of {funder} has not been reviewed yet. Full profiles cover the largest industry
+        funders first, and short descriptions cover those that appear in two or more studies, following our{' '}
         <Link href="/editorial-policy" className="text-accent underline underline-offset-2">editorial policy</Link>.
       </p>
     </section>
@@ -50,6 +50,7 @@ export function TrackRecordNotReviewed({ funder }: { funder: string }) {
 }
 
 export default function FunderProfile({ profile, compact = false }: { profile: FunderProfileData; compact?: boolean }) {
+  const descriptionOnly = profile.review === 'description';
   return (
     <section
       aria-labelledby="track-record-heading"
@@ -60,7 +61,7 @@ export default function FunderProfile({ profile, compact = false }: { profile: F
           id="track-record-heading"
           className={compact ? 'text-base font-semibold text-gray-900' : 'font-display text-xl font-bold text-gray-900'}
         >
-          Track record: {profile.funder}
+          {descriptionOnly ? `About ${profile.funder}` : `Track record: ${profile.funder}`}
         </h2>
         <p className={`mt-2 text-gray-700 leading-relaxed ${compact ? 'text-sm' : ''}`}>{profile.summary}</p>
         {profile.summary_sources && profile.summary_sources.length > 0 && (
@@ -68,7 +69,7 @@ export default function FunderProfile({ profile, compact = false }: { profile: F
         )}
       </div>
 
-      {profile.record.length === 0 ? (
+      {descriptionOnly ? null : profile.record.length === 0 ? (
         <p className={`mt-4 text-gray-700 ${compact ? 'text-sm' : ''}`}>
           No dated entries: nothing found in court records, agency findings, internal documents or peer-reviewed
           research that meets our evidence standard.
@@ -90,11 +91,19 @@ export default function FunderProfile({ profile, compact = false }: { profile: F
         </ol>
       )}
 
-      <p className="mt-5 text-xs text-gray-600">
-        Last reviewed {formatReviewDate(profile.last_reviewed)}. Every entry cites a court record, agency finding,
-        internal documents or peer-reviewed research.{' '}
-        <Link href="/editorial-policy" className="underline underline-offset-2">Editorial policy and corrections</Link>
-      </p>
+      {descriptionOnly ? (
+        <p className="mt-5 text-xs text-gray-600">
+          Description added {formatReviewDate(profile.last_reviewed)}. A full review of the track record has not been
+          done yet.{' '}
+          <Link href="/editorial-policy" className="underline underline-offset-2">Editorial policy and corrections</Link>
+        </p>
+      ) : (
+        <p className="mt-5 text-xs text-gray-600">
+          Last reviewed {formatReviewDate(profile.last_reviewed)}. Every entry cites a court record, agency finding,
+          internal documents or peer-reviewed research.{' '}
+          <Link href="/editorial-policy" className="underline underline-offset-2">Editorial policy and corrections</Link>
+        </p>
+      )}
     </section>
   );
 }

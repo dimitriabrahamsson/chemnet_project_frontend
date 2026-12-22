@@ -88,6 +88,8 @@ export interface FunderProfile {
   last_reviewed: string;
   record: FunderProfileEntry[];
   summary_sources?: FunderProfileSource[];
+  // "description": a short sourced description only; the track record has not been reviewed yet.
+  review?: 'description' | null;
 }
 
 export interface CompanySearchResponse {
