@@ -455,7 +455,7 @@ function TidyNetwork({
   }
 
   const width = 1200;
-  const height = 640;
+  const height = 720;
   const cx = width / 2;
   const cy = height / 2;
   const rx = 250;
