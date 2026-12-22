@@ -1,143 +1,142 @@
 import Link from "next/link";
 import Navigation from "@/components/Navigation";
 import ContactForm from "@/components/ContactForm";
+import HomeSearch from "@/components/home/HomeSearch";
+import { CATEGORY_COLORS, formatCategoryDisplayName } from "@/constants/categories";
+
+const STATS = [
+  { label: "Papers indexed", value: "37,284" },
+  { label: "Years", value: "2002–24" },
+  { label: "Funder types", value: "5" },
+  { label: "Journal", value: "ES&T" },
+];
+
+const TOOLS = [
+  { href: "/chemicals", title: "Chemicals", text: "Who funded the studies of a chemical, and where the work was done." },
+  { href: "/companies", title: "Funding sources", text: "Every chemical, university and researcher a funder has supported." },
+  { href: "/universities", title: "Universities", text: "An institution's funders and the chemicals its researchers study." },
+  { href: "/researchers", title: "Researchers", text: "An author's collaborators, funders and topics across their papers." },
+  { href: "/funding", title: "Funding table", text: "The largest funders by number of studies, by funder type." },
+  { href: "/dashboard", title: "Data charts", text: "Studies by funder type, with drill-downs into each group." },
+];
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div className="bg-paper">
       <Navigation />
-      {/* Hero Section */}
-      <div className="max-w-6xl mx-auto px-4 py-12">
-        <div className="text-center mb-12">
-          <h1 className="text-5xl font-bold text-gray-900 mb-4">
-            ChemNet Explorer
+
+      {/* Hero */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-8 pt-16 sm:pt-22 pb-14 flex flex-wrap gap-x-16 gap-y-10 items-end">
+        <div className="flex-[999_1_560px] min-w-0">
+          <p className="mb-5 text-[13px] font-semibold tracking-[0.12em] uppercase text-accent">
+            A research database · Environmental Science &amp; Technology, 2002–2024
+          </p>
+          <h1 className="text-[44px] sm:text-[64px] leading-[1.04] text-ink">
+            Who funds the science
+            <br className="hidden sm:block" /> on the chemicals around us?
           </h1>
-          <p className="text-xl text-gray-600">
-            Discover connections in chemical research data
+          <p className="mt-6 max-w-[620px] text-lg sm:text-[19px] leading-relaxed text-ink-soft">
+            Trace the funders, universities and researchers behind every chemical studied in 37,284 papers, and see
+            how much of that work is paid for by industry.
           </p>
         </div>
+        <dl className="flex-[1_1_260px] grid grid-cols-2 gap-x-8 gap-y-6 border-t border-ink pt-5">
+          {STATS.map((s) => (
+            <div key={s.label}>
+              <dt className="text-[13px] text-ink-soft">{s.label}</dt>
+              <dd className="mt-1 font-mono text-[26px] whitespace-nowrap">{s.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-        {/* Search Cards Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
-          <Link
-            href="/chemicals"
-            className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg p-8 shadow-lg hover:shadow-xl transition-all"
-          >
-            <h2 className="text-2xl font-bold mb-2">Chemical Search</h2>
-            <p className="text-blue-100">Explore chemical networks and molecular connections</p>
-          </Link>
+      <section aria-label="Search" className="max-w-6xl mx-auto px-4 sm:px-8 pb-20">
+        <HomeSearch />
+      </section>
 
-          <Link
-            href="/companies"
-            className="bg-green-500 hover:bg-green-600 text-white rounded-lg p-8 shadow-lg hover:shadow-xl transition-all"
-          >
-            <h2 className="text-2xl font-bold mb-2">Funding Source Search</h2>
-            <p className="text-green-100">Explore connections in the studies that entities fund</p>
-          </Link>
-
-          <Link
-            href="/universities"
-            className="bg-purple-500 hover:bg-purple-600 text-white rounded-lg p-8 shadow-lg hover:shadow-xl transition-all"
-          >
-            <h2 className="text-2xl font-bold mb-2">University Search</h2>
-            <p className="text-purple-100">Find university research connections and funding sources</p>
-          </Link>
-
-          <Link
-            href="/researchers"
-            className="bg-orange-500 hover:bg-orange-600 text-white rounded-lg p-8 shadow-lg hover:shadow-xl transition-all"
-          >
-            <h2 className="text-2xl font-bold mb-2">Researcher Search</h2>
-            <p className="text-orange-100">Explore researcher networks and collaborations</p>
-          </Link>
-
-          <Link
-            href="/funding"
-            className="bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg p-8 shadow-lg hover:shadow-xl transition-all"
-          >
-            <h2 className="text-2xl font-bold mb-2">Funding Table</h2>
-            <p className="text-indigo-100">Browse top funding sources and research investments</p>
-          </Link>
-
-          <Link
-            href="/dashboard"
-            className="bg-sky-500 hover:bg-sky-600 text-white rounded-lg p-8 shadow-lg hover:shadow-xl transition-all"
-          >
-            <h2 className="text-2xl font-bold mb-2">Data Charts</h2>
-            <p className="text-sky-100">View interactive charts and drill down into funding data</p>
-          </Link>
-        </div>
-      </div>
-
-      {/* About Section */}
-      <section className="bg-white py-16">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="max-w-3xl">
-            <h2 className="text-4xl font-bold text-gray-900 mb-6">About ChemNet Explorer</h2>
-            <p className="text-lg text-gray-700 mb-4">
-              This is a website prototype for a Chemical Source Database Finder. 
-              It aims to find the associations and connections between certain categories across studies. 
-              The graphs show the item/person searched for, and for the category chosen, all the items/people in the category that appeared within a study with the item/person searched for.
-            </p>
-            <p className="text-lg text-gray-700 mb-4">
-              For example, a user could search for a specific chemical and find the sources that funded the studies that include the chemical searched.
-              Or a user could search for a specific funding source, choose the chemicals category, and find all the chemicals that were involved in the studies funded by that specific source.
-            </p>
+      {/* Tools */}
+      <section className="border-t border-rule bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-16">
+          <h2 className="text-[32px] mb-8">Explore the network</h2>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] border-t border-rule">
+            {TOOLS.map((tool, i) => (
+              <Link
+                key={tool.href}
+                href={tool.href}
+                className="group block py-7 pr-7 border-b border-rule text-ink"
+              >
+                <p className="font-mono text-[13px] text-accent">{String(i + 1).padStart(2, "0")}</p>
+                <h3 className="mt-2 mb-1.5 text-xl font-bold group-hover:text-accent">{tool.title}</h3>
+                <p className="text-[15px] leading-relaxed text-ink-soft">{tool.text}</p>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Data Section */}
-      <section className="bg-gradient-to-br from-blue-50 to-indigo-100 py-16">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="max-w-3xl">
-            <h2 className="text-4xl font-bold text-gray-900 mb-6">Data & Methodology</h2>
-            <div className="space-y-4">
-              <div className="bg-white rounded-lg p-6 shadow">
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">Data Sources</h3>
-                <p className="text-gray-700">
-                  The research studies and data shown on this website was obtained from the American Chemical Society (ACS) Publications database. 
-                  The studies used were from the Environmental Science and Technology journal within ACS Publications.
-                </p>
-                <p className="text-gray-700">
-                  Currently, the studies included in this project are every research paper published from 2002 to 2024 (37,284 papers). Funding information is available mainly from 2014 on.
-                  There are plans to expand the database to include studies from more years in the future, and to include studies from other journals.
-                </p>
-              </div>
-              <div className="bg-white rounded-lg p-6 shadow">
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">Classification System</h3>
-                <p className="text-gray-700">
-                  Funding sources and researchers are automatically classified by type (Government, University, Foundation, Company, Industry-funded nonprofit) 
-                  using parsing of text. The classification system is still being worked on so some current classifications may be inaccurate.
-                </p>
-              </div>
+      {/* Classification */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-8 py-16 flex flex-wrap gap-12">
+        <div className="flex-[1_1_420px] min-w-0">
+          <h2 className="text-[32px] mb-4">How funders are classified</h2>
+          <p className="text-base leading-relaxed text-ink-soft">
+            Each funder named in a paper&apos;s acknowledgements is assigned one of five types. Warm colours mark money
+            that comes from industry; cool colours mark public and academic sources. The classification is still being
+            refined, so some funders may be misclassified.
+          </p>
+        </div>
+        <ul className="flex-[1_1_420px] grid grid-cols-2 gap-x-6 gap-y-3.5 text-[15px] content-start">
+          {Object.keys(CATEGORY_COLORS).map((key) => (
+            <li key={key} className="flex items-center gap-2.5">
+              <span className="w-3.5 h-3.5 rounded-[3px] shrink-0" style={{ backgroundColor: CATEGORY_COLORS[key] }} />
+              {formatCategoryDisplayName(key)}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Methods */}
+      <section id="methods" className="border-t border-rule bg-white scroll-mt-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-16 flex flex-wrap gap-12">
+          <div className="flex-[1_1_300px]">
+            <h2 className="text-[32px] mb-4">Data &amp; methods</h2>
+            <p className="text-base leading-relaxed text-ink-soft">
+              What the database covers, where it comes from, and how to read the charts.
+            </p>
+          </div>
+          <div className="flex-[2_1_560px] grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-8">
+            <div className="border-t border-ink pt-4">
+              <h3 className="text-lg font-bold mb-2">Data sources</h3>
+              <p className="text-[15px] leading-relaxed text-ink-soft">
+                Every research paper published in Environmental Science &amp; Technology (American Chemical Society)
+                from 2002 to 2024: 37,284 papers. Funding information is available mainly from 2014 on. We plan to add
+                more years and other journals.
+              </p>
+            </div>
+            <div className="border-t border-ink pt-4">
+              <h3 className="text-lg font-bold mb-2">How the connections work</h3>
+              <p className="text-[15px] leading-relaxed text-ink-soft">
+                Search a chemical, funder, university or researcher to see everything that appears in the same studies.
+                For example, search a chemical to see who funded its studies, or a funder to see the chemicals its
+                studies covered. Results open as a ranked chart, with flow and network views a tab away.
+              </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Contact Section */}
-      <section className="bg-white py-16">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="max-w-3xl">
-            <h2 className="text-4xl font-bold text-gray-900 mb-6">Get In Touch</h2>
-            <p className="text-lg text-gray-700 mb-8">
-              Have questions about ChemNet Explorer, or spotted something in the data that looks wrong? Send us a message and we&apos;ll
-              respond as soon as possible.
-            </p>
-            <div className="bg-gray-50 rounded-lg p-8 shadow">
-              <ContactForm />
-            </div>
+      {/* Contact */}
+      <section id="contact" className="max-w-6xl mx-auto px-4 sm:px-8 py-16 scroll-mt-16">
+        <div className="max-w-3xl">
+          <h2 className="text-[32px] mb-4">Get in touch</h2>
+          <p className="text-lg leading-relaxed text-ink-soft mb-8">
+            Have a question, or spotted something in the data that looks wrong? Send us a message and we&apos;ll
+            respond as soon as possible.
+          </p>
+          <div className="bg-white border border-rule rounded-lg p-6 sm:p-8">
+            <ContactForm />
           </div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="bg-gray-900 text-gray-300 py-8">
-        <div className="max-w-6xl mx-auto px-4 text-center">
-          <p>ChemNet Explorer</p>
-        </div>
-      </footer>
     </div>
   );
 }

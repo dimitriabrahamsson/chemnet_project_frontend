@@ -178,7 +178,7 @@ export default function CompaniesPage() {
       <div className="max-w-6xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">Funding Source Network Search</h1>
+          <h1 className="text-4xl sm:text-5xl font-bold text-ink mb-3">Funding Source Network Search</h1>
           <p className="text-lg text-gray-600">
             Explore connections to funding sources in research data
           </p>

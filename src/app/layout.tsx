@@ -1,24 +1,33 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Archivo, IBM_Plex_Mono, Inter } from "next/font/google";
+import Footer from "@/components/Footer";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// Variable font with a width axis, so headings can use the condensed cut.
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
+  axes: ["wdth"],
+});
+
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "ChemNet Explorer",
-    template: "%s | ChemNet Explorer",
+    default: "Chemical Funding Atlas",
+    template: "%s | Chemical Funding Atlas",
   },
   description:
-    "Explore who funds environmental chemistry research: chemicals, funding sources, universities and researchers in Environmental Science & Technology studies, 2002-2024.",
+    "Who funds the science on the chemicals around us? Trace the funders, universities and researchers behind 37,284 Environmental Science & Technology papers, 2002-2024.",
 };
 
 export default function RootLayout({
@@ -27,11 +36,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${inter.variable} ${archivo.variable} ${plexMono.variable}`}>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`antialiased bg-paper text-ink min-h-screen flex flex-col`}
       >
-        {children}
+        <div className="flex-1">{children}</div>
+        <Footer />
       </body>
     </html>
   );

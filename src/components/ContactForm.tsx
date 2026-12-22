@@ -30,8 +30,8 @@ export default function ContactForm() {
         body: JSON.stringify({
           ...data,
           access_key: WEB3FORMS_KEY,
-          subject: `ChemNet Explorer message from ${data.name || 'a visitor'}`,
-          from_name: 'ChemNet Explorer contact form',
+          subject: `Chemical Funding Atlas message from ${data.name || 'a visitor'}`,
+          from_name: 'Chemical Funding Atlas contact form',
         }),
       });
       const result = await response.json().catch(() => ({}));
