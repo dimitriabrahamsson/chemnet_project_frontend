@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import ConnectionsDetails from './ConnectionsDetails';
 import ResultCharts from './ResultCharts';
@@ -18,6 +18,8 @@ interface NetworkViewerProps {
   centerLabel?: string;
   itemNoun?: string;
   linkFor?: (item: ConnectionItem) => string | undefined;
+  /** Told whether the detailed graph is on screen. */
+  onDetailedVisibleChange?: (visible: boolean) => void;
 }
 
 export default function NetworkViewer({
@@ -30,8 +32,15 @@ export default function NetworkViewer({
   centerLabel,
   itemNoun = 'connections',
   linkFor,
+  onDetailedVisibleChange,
 }: NetworkViewerProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const showsGraphDirectly = !chartItems;
+
+  // Without the chart tabs the graph is always on screen.
+  useEffect(() => {
+    if (showsGraphDirectly) onDetailedVisibleChange?.(true);
+  }, [showsGraphDirectly, onDetailedVisibleChange]);
 
   if (!iframeUrl && !graphHtml && !connections && !isGraphLoading) {
     return null;
@@ -113,6 +122,7 @@ export default function NetworkViewer({
           itemNoun={itemNoun}
           linkFor={linkFor}
           detailedGraph={graphView}
+          onDetailedVisibleChange={onDetailedVisibleChange}
         />
       ) : (
         graphView

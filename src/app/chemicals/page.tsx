@@ -98,6 +98,7 @@ export default function ChemicalsPage() {
     askConnectionThreshold,
     handleFilterChoose,
     handleFilterCancel,
+    setGraphVisible,
   } = useConnectionThreshold();
 
   useEffect(() => {
@@ -378,6 +379,7 @@ export default function ChemicalsPage() {
             {/* Network Visualization */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
               <NetworkViewer
+                onDetailedVisibleChange={setGraphVisible}
                 iframeUrl={searchResults.iframe_url}
                 graphHtml={searchResults.graph_html}
                 connections={searchResults.connections}

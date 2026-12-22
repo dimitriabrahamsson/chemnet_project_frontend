@@ -30,6 +30,7 @@ export default function UniversitiesPage() {
     askConnectionThreshold,
     handleFilterChoose,
     handleFilterCancel,
+    setGraphVisible,
   } = useConnectionThreshold();
   
   // Form state
@@ -274,6 +275,7 @@ export default function UniversitiesPage() {
         {searchResults && searchResults.success && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
             <NetworkViewer
+              onDetailedVisibleChange={setGraphVisible}
               iframeUrl={searchResults.iframe_url}
               graphHtml={searchResults.graph_html}
               connections={searchResults.connections}
