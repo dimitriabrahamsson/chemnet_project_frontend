@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Maximize2, Minimize2, X } from 'lucide-react';
 import ConnectionsDetails from './ConnectionsDetails';
 import ResultCharts from './ResultCharts';
 import type { ConnectionItem } from '@/utils/parseConnections';
@@ -53,21 +53,22 @@ export default function NetworkViewer({
   const graphView = (
       <div className="border border-gray-300 rounded-lg overflow-hidden bg-white shadow-sm">
         <div className="flex justify-between items-center p-3 bg-gray-50 border-b border-gray-300">
-          <h3 className="font-medium text-gray-700">Network Visualization (<span className="font-bold text-black">Scroll Within Graph Window to See More</span>)</h3>
+          <p className="text-sm text-ink-soft"><span className="font-semibold text-ink">Detailed graph.</span> Scroll inside the graph to see more.</p>
           {iframeUrl && (
             <div className="flex gap-2">
               <button
                 onClick={() => window.open(fullIframeUrl, '_blank')}
-                className="flex items-center gap-1 px-3 py-1 text-sm text-blue-600 hover:text-blue-800 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-ink bg-white border border-gray-300 rounded-md hover:border-ink hover:bg-paper-dark transition-colors"
               >
-                <ExternalLink size={16} />
+                <ExternalLink size={15} aria-hidden="true" />
                 Open in new tab
               </button>
               <button
                 onClick={() => setIsFullscreen(!isFullscreen)}
-                className="flex items-center gap-1 px-3 py-1 text-sm text-gray-600 hover:text-gray-800 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-ink bg-white border border-gray-300 rounded-md hover:border-ink hover:bg-paper-dark transition-colors"
               >
-                {isFullscreen ? '📱 Normal' : '🖥️ Fullscreen'}
+                {isFullscreen ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
+                {isFullscreen ? 'Exit full screen' : 'Full screen'}
               </button>
             </div>
           )}
@@ -76,12 +77,13 @@ export default function NetworkViewer({
         <div className={`${isFullscreen ? 'fixed inset-0 z-50 bg-white' : 'relative'}`}>
           {isFullscreen && (iframeUrl || graphHtml) && (
             <div className="flex justify-between items-center p-4 border-b border-gray-300 bg-gray-50">
-              <h3 className="font-medium text-gray-700">Network Visualization - Fullscreen</h3>
+              <p className="font-semibold text-ink">Detailed graph</p>
               <button
                 onClick={() => setIsFullscreen(false)}
-                className="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-ink bg-white border border-gray-300 rounded-md hover:border-ink hover:bg-paper-dark transition-colors"
               >
-                ✕ Close
+                <X size={15} aria-hidden="true" />
+                Close
               </button>
             </div>
           )}
