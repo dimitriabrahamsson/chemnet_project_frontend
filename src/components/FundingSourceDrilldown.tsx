@@ -7,6 +7,7 @@ import IndustryTiesOverview from '@/components/IndustryTiesOverview';
 import { buildApiUrl } from '@/services/api';
 import { debugError } from '@/utils/logger';
 import { getCategoryColor } from '@/constants/categories';
+import { JOURNALS } from '@/constants/coverage';
 import HorizontalBars from '@/components/HorizontalBars';
 import { ArrowLeft, BarChart3, ExternalLink, PieChart as PieIcon } from 'lucide-react';
 import { PieChart, Pie, Cell, Legend, Tooltip, ResponsiveContainer } from 'recharts';
@@ -25,6 +26,7 @@ interface StudyItem {
   doi?: string | null;
   url?: string | null;
   year?: number | null;
+  journal?: string | null;
 }
 
 interface FundingHierarchyResponse {
@@ -460,6 +462,7 @@ export default function FundingSourceDrilldown() {
                       <p className="break-words font-medium leading-relaxed text-ink">{cleanTitle}</p>
                       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600">
                         {study.year ? <span className="font-mono">{study.year}</span> : null}
+                        {study.journal && JOURNALS.length > 1 ? <span className="italic">{study.journal}</span> : null}
                         {study.doi ? <span className="break-all">DOI {study.doi}</span> : null}
                         {href ? (
                           <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-accent hover:underline">

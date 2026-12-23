@@ -3,12 +3,15 @@ import Navigation from "@/components/Navigation";
 import ContactForm from "@/components/ContactForm";
 import HomeSearch from "@/components/home/HomeSearch";
 import { CATEGORY_COLORS, formatCategoryDisplayName } from "@/constants/categories";
+import { JOURNALS, TOTAL_PAPERS, formatCount, journalCoverageText, journalNames, yearRange } from "@/constants/coverage";
 
 const STATS = [
-  { label: "Papers indexed", value: "37,284" },
-  { label: "Years", value: "2002–24" },
+  { label: "Papers indexed", value: formatCount(TOTAL_PAPERS) },
+  { label: "Years", value: yearRange(true) },
   { label: "Funder types", value: "5" },
-  { label: "Journal", value: "ES&T" },
+  JOURNALS.length === 1
+    ? { label: "Journal", value: JOURNALS[0].short }
+    : { label: "ACS journals", value: String(JOURNALS.length) },
 ];
 
 const TOOLS = [
@@ -29,14 +32,14 @@ export default function Home() {
       <section className="max-w-6xl mx-auto px-4 sm:px-8 pt-16 sm:pt-22 pb-14 flex flex-wrap gap-x-16 gap-y-10 items-end">
         <div className="flex-[999_1_560px] min-w-0">
           <p className="mb-5 text-[13px] font-semibold tracking-[0.12em] uppercase text-accent">
-            A research database · Environmental Science &amp; Technology, 2002–2024
+            A research database · {JOURNALS.length === 1 ? journalNames() : `${JOURNALS.length} ACS journals`}, {yearRange()}
           </p>
           <h1 className="text-[44px] sm:text-[64px] leading-[1.04] text-ink">
             Who funds the science
             <br className="hidden sm:block" /> on the chemicals around us?
           </h1>
           <p className="mt-6 max-w-[620px] text-lg sm:text-[19px] leading-relaxed text-ink-soft">
-            Trace the funders, universities and researchers behind every chemical studied in 37,284 papers, and see
+            Trace the funders, universities and researchers behind every chemical studied in {formatCount(TOTAL_PAPERS)} papers, and see
             how much of that work is paid for by industry.
           </p>
         </div>
@@ -107,9 +110,9 @@ export default function Home() {
             <div className="border-t border-ink pt-4">
               <h3 className="text-lg font-bold mb-2">Data sources</h3>
               <p className="text-[15px] leading-relaxed text-ink-soft">
-                Every research paper published in Environmental Science &amp; Technology (American Chemical Society)
-                from 2002 to 2024: 37,284 papers. Funding information is available mainly from 2014 on. We plan to add
-                more years and other journals.
+                Every research paper published in {journalCoverageText()} (all American Chemical Society):{" "}
+                {formatCount(TOTAL_PAPERS)} papers. Funding information is available mainly from 2014 on. Percentages on
+                this site cover these journals only. We plan to add more journals.
               </p>
             </div>
             <div className="border-t border-ink pt-4">

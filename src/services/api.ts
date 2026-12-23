@@ -220,6 +220,8 @@ export interface IndustryOrganisation {
 export interface IndustryStudy {
   title: string;
   year: number | null;
+  /** Journal the study appeared in. */
+  journal?: string | null;
   /** False when the funding data names no funder at all for this study. */
   has_funding_data?: boolean;
   doi: string | null;
