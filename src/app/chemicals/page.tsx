@@ -103,7 +103,7 @@ export default function ChemicalsPage() {
   } = useConnectionThreshold();
 
   useEffect(() => {
-    if (!searchResults?.success || !searchResults.chemical) {
+    if (!searchResults?.success || !searchResults.chemical || searchResults.chemical_class) {
       setStructureImageSrc(null);
       setHideStructureImage(false);
       setUsedInchikeyFallback(false);
@@ -114,7 +114,7 @@ export default function ChemicalsPage() {
     setStructureImageSrc(primarySrc);
     setHideStructureImage(false);
     setUsedInchikeyFallback(false);
-  }, [searchResults?.success, searchResults?.chemical, searchResults?.image_url]);
+  }, [searchResults?.success, searchResults?.chemical, searchResults?.image_url, searchResults?.chemical_class]);
 
   useEffect(() => {
     setIsMainDescriptionExpanded(false);
@@ -146,6 +146,7 @@ export default function ChemicalsPage() {
     ? (searchResults?.image_description || searchResults?.image_title || searchResults?.image_page_title || 'Wikipedia reference image')
     : 'Chemical Structure';
 
+  const chemicalClass = searchResults?.chemical_class;
   const parsedDescription = parseChemicalDescription(searchResults?.description);
   const shouldCollapseMainDescription =
     parsedDescription.mainText.length > DESCRIPTION_COLLAPSE_THRESHOLD;
@@ -288,7 +289,9 @@ export default function ChemicalsPage() {
             {/* Chemical Description */}
             <div className="bg-green-50 border border-green-200 rounded-lg p-6 mb-6">
               <h3 className="font-semibold text-green-800 mb-3 text-lg">
-                Chemical Information (Source: {searchResults.description_source || 'Not Available'})
+                {chemicalClass
+                  ? 'About this class of chemicals'
+                  : `Chemical Information (Source: ${searchResults.description_source || 'Not Available'})`}
               </h3>
               
               <div className="flex flex-col lg:flex-row gap-6">
@@ -304,7 +307,9 @@ export default function ChemicalsPage() {
                       ))}
                     </div>
                   )}
-                  {searchResults.description ? (
+                  {chemicalClass ? (
+                    <p className="text-sm leading-relaxed">{searchResults.description}</p>
+                  ) : searchResults.description ? (
                     <>
                       {parsedDescription.mainText ? (
                         <div className="space-y-3 text-sm leading-relaxed">
@@ -364,7 +369,21 @@ export default function ChemicalsPage() {
                   )}
                 </div>
 
-                {/* Chemical Structure Image */}
+                {chemicalClass ? (
+                  <div className="lg:w-80">
+                    <p className="text-sm font-semibold text-gray-700 mb-2">Common examples</p>
+                    <ul className="bg-white rounded-lg border border-gray-200 px-4 py-2 text-sm text-ink">
+                      {chemicalClass.examples.map((example) => (
+                        <li key={example} className="py-1.5 border-b border-rule/60 last:border-b-0">{example}</li>
+                      ))}
+                    </ul>
+                    <p className="text-xs text-gray-500 mt-2">
+                      This search covers every study that names the class or one of its{' '}
+                      {chemicalClass.member_count.toLocaleString()} members found in the data.
+                      They are listed under &ldquo;Chemicals in this class&rdquo; below.
+                    </p>
+                  </div>
+                ) : (
                 <div className="lg:w-80 flex flex-col items-center">
                   <p className="text-sm font-semibold text-gray-700 text-center mb-2">
                     {structureTitle}
@@ -383,6 +402,7 @@ export default function ChemicalsPage() {
                     Chemical Structure (Source: {searchResults.image_source || 'Not Available'})
                   </p>
                 </div>
+                )}
               </div>
             </div>
 
