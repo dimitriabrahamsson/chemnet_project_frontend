@@ -7,18 +7,9 @@ import IndustryTiesOverview from '@/components/IndustryTiesOverview';
 import { buildApiUrl } from '@/services/api';
 import { debugError } from '@/utils/logger';
 import { getCategoryColor } from '@/constants/categories';
-import {
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import HorizontalBars from '@/components/HorizontalBars';
+import { ArrowLeft, BarChart3, ExternalLink, PieChart as PieIcon } from 'lucide-react';
+import { PieChart, Pie, Cell, Legend, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface FundingData {
   name: string;
@@ -57,12 +48,6 @@ interface FundingSourceStudiesResponse {
   error?: string;
   studies?: StudyItem[];
   studyCount?: number;
-}
-
-interface CustomXAxisTickProps {
-  x?: number;
-  y?: number;
-  payload?: { value?: string | number };
 }
 
 interface CustomTooltipProps {
@@ -112,7 +97,6 @@ export default function FundingSourceDrilldown() {
   const [sourceStudyCount, setSourceStudyCount] = useState(0);
   const [loadingSourceStudies, setLoadingSourceStudies] = useState(false);
   const [sourceStudiesError, setSourceStudiesError] = useState<string>('');
-  const [hoveredAxisLabel, setHoveredAxisLabel] = useState<{ text: string; x: number; y: number } | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -267,37 +251,6 @@ export default function FundingSourceDrilldown() {
     setSourceStudies([]);
     setSourceStudyCount(0);
     setSourceStudiesError('');
-    setHoveredAxisLabel(null);
-  };
-
-  const formatAxisLabel = (value: string) => {
-    if (!value) return value;
-    return value.length > 18 ? `${value.slice(0, 18)}…` : value;
-  };
-
-  const CustomXAxisTick = ({ x = 0, y = 0, payload }: CustomXAxisTickProps) => {
-    const fullLabel = String(payload?.value ?? '');
-    const shortLabel = formatAxisLabel(fullLabel);
-
-    return (
-      <g transform={`translate(${x},${y})`}>
-        <text
-          x={0}
-          y={0}
-          dy={10}
-          textAnchor="end"
-          fill="#3A4458"
-          fontSize={11}
-          transform="rotate(-45)"
-          style={{ cursor: 'pointer' }}
-          onMouseEnter={(event) => setHoveredAxisLabel({ text: fullLabel, x: event.clientX, y: event.clientY })}
-          onMouseMove={(event) => setHoveredAxisLabel({ text: fullLabel, x: event.clientX, y: event.clientY })}
-          onMouseLeave={() => setHoveredAxisLabel(null)}
-        >
-          {shortLabel}
-        </text>
-      </g>
-    );
   };
 
   const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
@@ -306,8 +259,8 @@ export default function FundingSourceDrilldown() {
       if (showPie) {
         const share = pieTotal > 0 ? ((payloadData.value / pieTotal) * 100).toFixed(1) : '0';
         return (
-          <div className="bg-white p-3 border border-gray-300 rounded-lg shadow-lg">
-            <p className="font-bold text-gray-900">{payloadData.displayName}</p>
+          <div className="rounded-md border border-gray-200 bg-white px-3 py-2 shadow-md">
+            <p className="font-semibold text-ink">{payloadData.displayName}</p>
             <p className="text-sm text-gray-700">Studies: {payloadData.value.toLocaleString()}</p>
             <p className="text-xs text-gray-600">{share}% of this category&apos;s funder listings</p>
           </div>
@@ -316,8 +269,8 @@ export default function FundingSourceDrilldown() {
       const total = selectedCategory ? categoryTotal : totalStudies;
       const percentage = total > 0 ? ((payloadData.value / total) * 100).toFixed(1) : '0';
       return (
-        <div className="bg-white p-3 border border-gray-300 rounded-lg shadow-lg">
-          <p className="font-bold text-gray-900">{payloadData.displayName}</p>
+        <div className="rounded-md border border-gray-200 bg-white px-3 py-2 shadow-md">
+          <p className="font-semibold text-ink">{payloadData.displayName}</p>
           <p className="text-sm text-gray-700">Studies: {payloadData.value.toLocaleString()}</p>
           <p className="text-xs text-gray-600">
             {percentage}% of {selectedCategory ? 'studies in this category' : 'studies with funding information'}
@@ -328,107 +281,108 @@ export default function FundingSourceDrilldown() {
     return null;
   };
 
+  const percentBase = selectedCategory ? categoryTotal : totalStudies;
+  const leader = data[0];
+  const leaderShare = leader && totalStudies > 0 ? Math.round((leader.value / totalStudies) * 100) : 0;
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Navigation />
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl sm:text-5xl font-bold text-ink mb-3">Funding Source Analysis</h1>
-          <p className="text-xl text-gray-600">
-            {selectedCategory ? (
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:py-10">
+        <header className="mb-8 max-w-3xl">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-accent">Data charts</p>
+          <h1 className="font-display text-4xl leading-tight text-ink sm:text-5xl">Who pays for environmental chemistry research?</h1>
+          <p className="mt-3 text-lg leading-relaxed text-gray-600">
+            {studiesByCategory ? (
               <>
-                <span className="font-semibold text-gray-800">{breadcrumb}</span>
-                {studiesByCategory ? ' funded studies:' : ' funder listings:'}
-                <span className="font-bold text-lg ml-2 text-gray-900">{categoryTotal.toLocaleString()}</span>
+                <span className="font-mono font-semibold text-ink">{totalStudies.toLocaleString()}</span> studies list at least one funder
+                {studiesWithoutFunding ? (
+                  <>
+                    ; <span className="font-mono">{studiesWithoutFunding.toLocaleString()}</span> more list none
+                  </>
+                ) : null}
+                .
               </>
             ) : (
               <>
-                {studiesByCategory ? 'Studies with funding information:' : 'Funder listings:'}{' '}
-                <span className="font-bold text-lg text-gray-900">{totalStudies.toLocaleString()}</span>
+                <span className="font-mono font-semibold text-ink">{totalStudies.toLocaleString()}</span> funder listings.
               </>
             )}
           </p>
-          {!selectedCategory && studiesWithoutFunding ? (
-            <p className="mt-1 text-sm text-gray-500">
-              {studiesWithoutFunding.toLocaleString()} more studies list no funder.
-            </p>
-          ) : null}
-        </div>
+        </header>
 
-        <div className="mb-6 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-4 shadow-sm">
-          <p className="text-sm font-semibold uppercase tracking-wide text-sky-700">Chart Summary</p>
-          <p className="mt-2 text-base text-sky-950">
-            {selectedCategory
-              ? 'Each bar counts the studies that list that funder. Click a bar or table row to see its studies.'
-              : 'Each bar counts the studies with at least one funder of that type. Many studies have funders of more than one type, so the percentages add up to more than 100%. Click a bar or table row to see the biggest funders of that type.'}
-          </p>
-        </div>
-
-        {selectedCategory && (
-          <div className="mb-6 flex items-center gap-4">
-            <button
-              onClick={handleBackClick}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-            >
-              ← Back to Categories
-            </button>
-            <span className="text-gray-700 font-semibold">Showing: {breadcrumb}</span>
-          </div>
-        )}
-
-        {selectedCategory && (
-          <div className="mb-6 flex gap-4">
-            <button
-              onClick={() => setViewMode('bar')}
-              className={`px-6 py-2 rounded-lg font-semibold transition-all ${
-                viewMode === 'bar'
-                  ? 'bg-blue-600 text-white shadow-lg'
-                  : 'bg-white text-gray-700 border border-gray-300'
-              }`}
-            >
-              Bar Chart
-            </button>
-            <button
-              onClick={() => setViewMode('pie')}
-              className={`px-6 py-2 rounded-lg font-semibold transition-all ${
-                viewMode === 'pie'
-                  ? 'bg-blue-600 text-white shadow-lg'
-                  : 'bg-white text-gray-700 border border-gray-300'
-              }`}
-            >
-              Pie Chart
-            </button>
-          </div>
-        )}
-
-        <div className="bg-white rounded-lg shadow-lg p-6 mb-8 relative">
-          {hoveredAxisLabel && (
-            <div
-              className="pointer-events-none fixed z-50 max-w-xs rounded-md border border-gray-300 bg-white px-3 py-2 text-xs text-gray-900 shadow-lg"
-              style={{ left: hoveredAxisLabel.x + 12, top: hoveredAxisLabel.y + 12 }}
-            >
-              {hoveredAxisLabel.text}
-            </div>
+        <section className="rounded-lg border border-gray-200 bg-white p-5 sm:p-7" aria-labelledby="funder-types-heading">
+          {selectedCategory ? (
+            <>
+              <button
+                type="button"
+                onClick={handleBackClick}
+                className="mb-4 inline-flex min-h-[40px] items-center gap-1.5 rounded px-2 -ml-2 text-sm font-medium text-accent hover:bg-gray-100"
+              >
+                <ArrowLeft size={16} aria-hidden="true" /> All funder types
+              </button>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-[0.1em] text-accent">{breadcrumb}</p>
+              <h2 id="funder-types-heading" className="font-display text-2xl font-semibold leading-tight text-ink sm:text-[26px]">
+                The biggest {(breadcrumb ?? '').toLowerCase()} funders
+              </h2>
+              <p className="mb-5 mt-2 max-w-3xl text-sm leading-relaxed text-gray-600">
+                <span className="font-mono">{categoryTotal.toLocaleString()}</span> studies name a funder of this type.{' '}
+                {showPie
+                  ? 'Each slice is one funder’s share of this type’s funder listings; the grey slice groups all the rest.'
+                  : 'Each bar counts the studies that list that funder.'}{' '}
+                Choose a funder to see its studies.
+              </p>
+              <div className="mb-5 inline-flex rounded-md border border-gray-300 bg-white p-0.5" role="group" aria-label="Chart type">
+                {([
+                  ['bar', 'Bars', BarChart3],
+                  ['pie', 'Pie', PieIcon],
+                ] as const).map(([value, label, Icon]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={viewMode === value}
+                    onClick={() => setViewMode(value)}
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded px-3 text-sm font-medium ${
+                      viewMode === value ? 'bg-ink text-white' : 'text-ink hover:bg-gray-100'
+                    }`}
+                  >
+                    <Icon size={15} aria-hidden="true" /> {label}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-[0.1em] text-accent">Funder types</p>
+              <h2 id="funder-types-heading" className="font-display text-2xl font-semibold leading-tight text-ink sm:text-[26px]">
+                {leader && studiesByCategory
+                  ? `${leaderShare} in every 100 funded studies name a ${(leader.displayName || leader.name).toLowerCase()} funder`
+                  : 'Funded studies by type of funder'}
+              </h2>
+              <p className="mb-5 mt-2 max-w-3xl text-sm leading-relaxed text-gray-600">
+                Each bar counts the studies with at least one funder of that type. Many studies have funders of more than one type,
+                so the shares add up to more than 100%. Choose a type to see its biggest funders.
+              </p>
+            </>
           )}
 
           {loading ? (
-            <div className="text-center py-12 text-gray-500">Loading funding breakdown...</div>
+            <p className="py-12 text-center text-gray-500">Loading funding breakdown…</p>
           ) : data.length === 0 ? (
-            <div className="text-center py-12 text-gray-500 text-lg">No data available</div>
+            <p className="py-12 text-center text-gray-600">No data available. The server may be starting up; try again in a minute.</p>
           ) : showPie ? (
-            <ResponsiveContainer width="100%" height={500}>
+            <ResponsiveContainer width="100%" height={460}>
               <PieChart>
                 <Pie
                   data={pieData}
-                  cx="40%"
+                  cx="35%"
                   cy="50%"
                   outerRadius={170}
                   stroke="#ffffff"
                   strokeWidth={2}
                   dataKey="value"
                   nameKey="displayName"
-                  animationBegin={0}
-                  animationDuration={800}
+                  animationDuration={500}
                 >
                   {pieData.map((entry, index) => (
                     <Cell
@@ -446,11 +400,11 @@ export default function FundingSourceDrilldown() {
                   align="right"
                   verticalAlign="middle"
                   content={() => (
-                    <ul className="space-y-1 text-xs text-gray-800">
+                    <ul className="max-w-[320px] space-y-1.5 text-sm text-ink">
                       {pieData.map((row) => (
-                        <li key={row.name} className="flex items-center gap-2">
+                        <li key={row.name} className="flex items-start gap-2 leading-snug">
                           <span
-                            className="inline-block h-3 w-3 shrink-0 rounded-sm"
+                            className="mt-1 inline-block h-3 w-3 shrink-0 rounded-sm"
                             style={{ backgroundColor: row.color, opacity: row.fillOpacity }}
                           />
                           <span>{row.displayName}</span>
@@ -462,131 +416,63 @@ export default function FundingSourceDrilldown() {
               </PieChart>
             </ResponsiveContainer>
           ) : (
-            <ResponsiveContainer width="100%" height={480}>
-              <BarChart data={data} margin={{ top: 20, right: 20, bottom: 10, left: 20 }}>
-                <XAxis
-                  dataKey="displayName"
-                  height={140}
-                  interval={0}
-                  tick={<CustomXAxisTick />}
-                />
-                <YAxis tick={{ fontSize: 11, fill: '#3A4458' }} />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar
-                  dataKey="value"
-                  radius={[6, 6, 0, 0]}
-                  style={{ cursor: 'pointer' }}
-                  maxBarSize={30}
-                >
-                  {data.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={entry.color}
-                      onClick={() => handleSliceClick(entry)}
-                      style={{ cursor: 'pointer' }}
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <HorizontalBars
+              rows={data.map((row) => ({
+                key: row.name,
+                label: row.displayName || row.name,
+                value: row.value,
+                color: row.color,
+                selected: selectedSource === row.name,
+              }))}
+              total={percentBase}
+              shareLabel={selectedCategory ? 'of this type’s studies' : 'of funded studies'}
+              onSelect={(key) => handleSliceClick(data.find((row) => row.name === key))}
+              actionLabel={selectedCategory ? 'See studies' : 'See funders'}
+            />
           )}
-        </div>
-
-        <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-gray-100 border-b border-gray-300">
-              <tr>
-                <th className="px-6 py-3 text-left font-semibold text-gray-700">{selectedCategory ? 'Funding Source' : 'Category'}</th>
-                <th className="px-6 py-3 text-right font-semibold text-gray-700">Studies</th>
-                <th className="px-6 py-3 text-right font-semibold text-gray-700">Percentage</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((row, idx) => {
-                const total = selectedCategory ? categoryTotal : totalStudies;
-                const percentage = total > 0 ? ((row.value / total) * 100).toFixed(1) : '0';
-                return (
-                  <tr
-                    key={idx}
-                    className="border-b border-gray-200 hover:bg-gray-50 transition"
-                    onClick={() => handleSliceClick(row)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <td className="px-6 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-4 h-4 rounded" style={{ backgroundColor: row.color }}></div>
-                        <span className="font-medium text-gray-900">{row.displayName}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-3 text-right text-gray-700">{row.value.toLocaleString()}</td>
-                    <td className="px-6 py-3 text-right font-semibold text-gray-900">{percentage}%</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        </section>
 
         {selectedCategory && (
-          <div className="mt-8 bg-white rounded-lg shadow-lg border border-gray-200 p-6">
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">
-              {selectedSource ? `Studies Funded By ${selectedSource}` : 'Select A Funding Source'}
+          <section className="mt-6 rounded-lg border border-gray-200 bg-white p-5 sm:p-7" aria-live="polite">
+            <h2 className="font-display text-2xl font-semibold leading-tight text-ink">
+              {selectedSource ? `Studies funded by ${selectedSource}` : 'Studies'}
             </h2>
-            <p className="text-sm text-gray-600 mb-4">
+            <p className="mb-4 mt-2 text-sm text-gray-600">
               {selectedSource
-                ? `Showing ${sourceStudies.length} of ${sourceStudyCount.toLocaleString()} matched studies.`
-                : 'Click a funding source bar, pie segment, or table row above to view study titles.'}
+                ? `Showing ${sourceStudies.length.toLocaleString()} of ${sourceStudyCount.toLocaleString()} studies.`
+                : 'Choose a funder above to list its studies here.'}
             </p>
 
             {loadingSourceStudies ? (
-              <div className="text-gray-500">Loading studies...</div>
+              <p className="text-gray-500">Loading studies…</p>
             ) : sourceStudiesError ? (
-              <div className="text-red-600">{sourceStudiesError}</div>
+              <p className="text-red-700">{sourceStudiesError}</p>
             ) : selectedSource && sourceStudies.length === 0 ? (
-              <div className="text-gray-500">No study names found for this funding source.</div>
+              <p className="text-gray-600">No study titles found for this funder.</p>
             ) : selectedSource ? (
-              <div className="max-h-96 overflow-y-auto border border-gray-200 rounded-md">
-                <ul className="divide-y divide-gray-200">
-                  {sourceStudies.map((study, index) => {
-                    const cleanTitle = formatStudyTitle(study.title || 'Untitled Study');
-                    const key = `${study.doi || cleanTitle}-${index}`;
-                    const href = study.url || (study.doi ? `https://doi.org/${study.doi}` : null);
-                    return (
-                      <li key={key} className="p-4">
-                        <p className="font-medium text-gray-900 leading-relaxed break-words">{cleanTitle}</p>
-                        <div className="mt-2 text-sm text-gray-600 flex flex-wrap gap-4">
-                          {study.year ? <span>Year: {study.year}</span> : null}
-                          {study.doi ? <span>DOI: {study.doi}</span> : null}
-                          {href ? (
-                            <a
-                              href={href}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-blue-600 hover:text-blue-800 font-medium"
-                            >
-                              Open Study
-                            </a>
-                          ) : null}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
+              <ul className="max-h-[28rem] divide-y divide-gray-200 overflow-y-auto rounded-md border border-gray-200">
+                {sourceStudies.map((study, index) => {
+                  const cleanTitle = formatStudyTitle(study.title || 'Untitled Study');
+                  const key = `${study.doi || cleanTitle}-${index}`;
+                  const href = study.url || (study.doi ? `https://doi.org/${study.doi}` : null);
+                  return (
+                    <li key={key} className="px-4 py-3">
+                      <p className="break-words font-medium leading-relaxed text-ink">{cleanTitle}</p>
+                      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600">
+                        {study.year ? <span className="font-mono">{study.year}</span> : null}
+                        {study.doi ? <span className="break-all">DOI {study.doi}</span> : null}
+                        {href ? (
+                          <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-accent hover:underline">
+                            Open study <ExternalLink size={13} aria-hidden="true" />
+                          </a>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             ) : null}
-          </div>
-        )}
-
-        {!selectedCategory && (
-          <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-6">
-            <p className="text-blue-900 font-semibold mb-2">How to use</p>
-            <ul className="text-blue-800 text-sm space-y-1">
-              <li>• Click a bar or table row to drill down into that category</li>
-              <li>• See the top 20 funding sources within each category</li>
-              <li>• In a category, the pie view shows the top 10 sources and groups the rest as &quot;All other sources&quot;</li>
-              <li>• Use the &quot;Back to Categories&quot; button to return to the overview</li>
-            </ul>
-          </div>
+          </section>
         )}
 
         {!selectedCategory && (
