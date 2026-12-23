@@ -16,6 +16,7 @@ import { extractCountFromString } from '@/utils/extractCount';
 import { useConnectionThreshold } from '@/hooks/useConnectionThreshold';
 import { useInitialExamples } from '@/hooks/useInitialExamples';
 import FunderProfile, { TrackRecordNotReviewed, hasTrackRecordSection } from '@/components/FunderProfile';
+import IndustryTies from '@/components/IndustryTies';
 
 export default function CompaniesPage() {
   const [searchResults, setSearchResults] = useState<CompanySearchResponse | null>(null);
@@ -386,6 +387,9 @@ export default function CompaniesPage() {
               </details>
             )}
           </section>
+        )}
+        {searchResults?.success && searchResults.company && (
+          <IndustryTies kind="funder" name={searchResults.company} />
         )}
         {/* Results Section */}
         {searchResults && searchResults.success && (

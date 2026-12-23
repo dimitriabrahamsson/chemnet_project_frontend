@@ -180,6 +180,72 @@ export interface FundingTableResponse {
   top_n?: number;
 }
 
+export type IndustryGroup = 'both' | 'funded' | 'authored' | 'neither';
+
+export interface IndustryOrganisation {
+  name: string;
+  /** 'Company' (Corporate) or 'Industry Nonprofit' (Industry-backed). */
+  type: string;
+  family?: string | null;
+  family_name: string;
+  /** Authors whose own affiliation names it; empty when the paper lists one affiliation for all authors. */
+  authors?: string[];
+  studies?: number;
+}
+
+export interface IndustryStudy {
+  title: string;
+  year: number | null;
+  /** False when the funding data names no funder at all for this study. */
+  has_funding_data?: boolean;
+  doi: string | null;
+  url: string | null;
+  group: IndustryGroup;
+  industry_funders: string[];
+  organisations: IndustryOrganisation[];
+  /** False when every author carries the same combined affiliation, so ties cannot be traced to one author. */
+  per_author: boolean;
+  authors_with_industry: number | null;
+}
+
+export interface IndustryTiesYear {
+  year: number;
+  both: number;
+  funded: number;
+  authored: number;
+  neither: number;
+}
+
+export interface IndustryTiesResponse {
+  success: boolean;
+  message?: string;
+  error?: string;
+  kind?: string;
+  name?: string;
+  studies?: number;
+  groups?: Record<IndustryGroup, number>;
+  /** "Industry author only" studies that list other funders. */
+  authored_only_with_funding_data?: number;
+  /** "Industry author only" studies with no funding information at all. */
+  authored_only_without_funding_data?: number;
+  top_organisations?: IndustryOrganisation[];
+  authored_studies?: IndustryStudy[];
+  authored_total?: number;
+  by_year?: IndustryTiesYear[];
+  /** Funder searches only: studies with authors from the funder itself. */
+  affiliated_authors?: {
+    organisation: string;
+    studies: number;
+    also_funded_by_it: number;
+    no_industry_funder: number;
+    other_funders_only?: number;
+    no_funding_data?: number;
+    study_list: IndustryStudy[];
+  } | null;
+}
+
+export type IndustryTiesKind = 'chemical' | 'funder' | 'university' | 'researcher';
+
 export interface FunderFamilyMember {
   name: string;
   studies: number;
@@ -461,6 +527,26 @@ export const fundingApi = {
 };
 
 // Error handling wrapper
+export const industryApi = {
+  // Whole dataset, or the studies behind one search result.
+  getTies: async (query?: { kind: IndustryTiesKind; name: string; inchikey?: string }): Promise<IndustryTiesResponse> => {
+    try {
+      const params = new URLSearchParams();
+      if (query) {
+        params.set('kind', query.kind);
+        params.set('name', query.name);
+        if (query.inchikey) params.set('inchikey', query.inchikey);
+      }
+      const suffix = params.toString() ? `?${params.toString()}` : '';
+      const response = await apiClient.get(`/industry-ties/${suffix}`);
+      return response.data;
+    } catch (error) {
+      debugError('Industry ties API error:', error);
+      return { success: false, message: 'Could not load industry ties. The server may be starting up; try again in a minute.' };
+    }
+  },
+};
+
 export const handleApiError = (error: unknown) => {
   debugError('Full error object:', error);
 

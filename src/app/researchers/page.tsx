@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Navigation from '@/components/Navigation';
 import NetworkViewer from '@/components/NetworkViewer';
+import IndustryTies from '@/components/IndustryTies';
 import { researcherApi, handleApiError, ResearcherSearchResponse } from '@/services/api';
 import { Search, User, Users, UserCheck } from 'lucide-react';
 import ErrorMessage from '@/components/ErrorMessage';
@@ -269,6 +270,9 @@ export default function ResearchersPage() {
               Combine All Researchers
             </button>
           </div>
+        )}
+        {searchResults?.success && searchResults.researcher && (
+          <IndustryTies kind="researcher" name={searchResults.researcher} />
         )}
         {/* Results Section */}
         {searchResults && searchResults.success && (

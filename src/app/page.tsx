@@ -120,6 +120,14 @@ export default function Home() {
                 studies covered. Results open as a ranked chart, with flow and network views a tab away.
               </p>
             </div>
+            <div className="border-t border-ink pt-4">
+              <h3 className="text-lg font-bold mb-2">Industry-affiliated authors</h3>
+              <p className="text-[15px] leading-relaxed text-ink-soft">
+                Industry ties are not only funding. Every search also shows how many studies have an author who lists a
+                company or industry-backed organisation as an affiliation, with or without industry funding.{' '}
+                <Link href="/methods/industry-affiliations" className="text-accent underline underline-offset-2">How we identify them</Link>.
+              </p>
+            </div>
           </div>
         </div>
       </section>
