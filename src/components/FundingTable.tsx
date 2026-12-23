@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, ExternalLink, RotateCw, Search, X } from 'lucide-react';
+import { AlertCircle, ExternalLink, Maximize2, Minimize2, RotateCw, Search, X } from 'lucide-react';
 import FunderProfile from '@/components/FunderProfile';
 import { fundingApi, CompanyDetailsResponse, FunderFamily, FunderFamilyMember } from '../services/api';
 import { formatCategoryDisplayName, getCategoryColor, getCategoryTextColor } from '@/constants/categories';
@@ -107,6 +107,40 @@ const FundingTable: React.FC<{ className?: string }> = ({ className = '' }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+
+  // "Fit" shrinks the whole table to the screen width; "full" shows it at full
+  // size and scrolls sideways. The choice is remembered on this device.
+  const TABLE_WIDTH = 1840;
+  const [view, setView] = useState<'fit' | 'full'>('fit');
+  const [scale, setScale] = useState(1);
+  const [tableHeight, setTableHeight] = useState(0);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem('funderTableView');
+    if (saved === 'fit' || saved === 'full') setView(saved);
+  }, []);
+
+  const chooseView = (next: 'fit' | 'full') => {
+    setView(next);
+    window.localStorage.setItem('funderTableView', next);
+  };
+
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    const table = tableRef.current;
+    if (!viewport || !table) return;
+    const measure = () => {
+      setScale(Math.min(1, viewport.clientWidth / TABLE_WIDTH));
+      setTableHeight(table.offsetHeight);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    observer.observe(table);
+    return () => observer.disconnect();
+  });
 
   const [selected, setSelected] = useState<{ member: FunderFamilyMember; family: ShadedFamily } | null>(null);
   const [details, setDetails] = useState<CompanyDetailsResponse | null>(null);
@@ -245,11 +279,46 @@ const FundingTable: React.FC<{ className?: string }> = ({ className = '' }) => {
   return (
     <div className={className}>
       {/* Wide screens: the periodic table. */}
-      <p className="hidden lg:block min-[1900px]:hidden text-sm text-gray-600 mb-2">
-        Scroll sideways to see all 18 columns.
-      </p>
-      <div className="hidden lg:block overflow-x-auto pb-2" tabIndex={0} aria-label="Periodic table of funders">
-        <div className="min-w-[1840px]">
+      <div className="hidden lg:flex flex-wrap items-center gap-3 mb-3">
+        <div role="group" aria-label="Table size" className="inline-flex rounded-md border border-gray-300 bg-white p-0.5">
+          {([
+            ['fit', 'Fit to screen', Minimize2],
+            ['full', 'Full size', Maximize2],
+          ] as const).map(([value, label, Icon]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={view === value}
+              onClick={() => chooseView(value)}
+              className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded text-sm font-medium ${
+                view === value ? 'bg-ink text-white' : 'text-ink hover:bg-gray-100'
+              }`}
+            >
+              <Icon size={15} aria-hidden="true" /> {label}
+            </button>
+          ))}
+        </div>
+        {scale < 1 && (
+          <span className="text-sm text-gray-600">
+            {view === 'fit' ? 'Switch to full size for larger names.' : 'Scroll sideways to see all 18 columns.'}
+          </span>
+        )}
+      </div>
+      <div
+        ref={viewportRef}
+        className={`hidden lg:block pb-2 ${view === 'full' ? 'overflow-x-auto' : 'overflow-hidden'}`}
+        style={view === 'fit' && scale < 1 && tableHeight ? { height: tableHeight * scale + 8 } : undefined}
+        tabIndex={0}
+        aria-label="Periodic table of funders"
+      >
+        <div
+          ref={tableRef}
+          style={
+            view === 'fit' && scale < 1
+              ? { width: TABLE_WIDTH, transform: `scale(${scale})`, transformOrigin: 'top left' }
+              : { minWidth: TABLE_WIDTH }
+          }
+        >
           <div
             className="grid gap-1.5"
             style={{ gridTemplateColumns: 'repeat(18, minmax(96px, 1fr))', gridTemplateRows: 'auto repeat(7, 150px)' }}
