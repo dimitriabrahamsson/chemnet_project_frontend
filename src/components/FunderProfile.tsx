@@ -49,27 +49,68 @@ export function TrackRecordNotReviewed({ funder }: { funder: string }) {
   );
 }
 
-export default function FunderProfile({ profile, compact = false }: { profile: FunderProfileData; compact?: boolean }) {
+function ReviewNote({ profile }: { profile: FunderProfileData }) {
+  return profile.review === 'description' ? (
+    <p className="mt-5 text-xs text-gray-600">
+      Description added {formatReviewDate(profile.last_reviewed)}. A full review of the track record has not been
+      done yet.{' '}
+      <Link href="/editorial-policy" className="underline underline-offset-2">Editorial policy and corrections</Link>
+    </p>
+  ) : (
+    <p className="mt-5 text-xs text-gray-600">
+      Last reviewed {formatReviewDate(profile.last_reviewed)}. Every entry cites a court record, agency finding,
+      internal documents or peer-reviewed research.{' '}
+      <Link href="/editorial-policy" className="underline underline-offset-2">Editorial policy and corrections</Link>
+    </p>
+  );
+}
+
+/**
+ * A funder's profile. ``part`` splits it for the funder page, which opens
+ * with the short "About" summary, then the charts, then the track record:
+ * "summary" is the About card, "record" the dated entries (nothing for
+ * description-only profiles), "all" both in one card.
+ */
+export default function FunderProfile({
+  profile,
+  compact = false,
+  part = 'all',
+}: {
+  profile: FunderProfileData;
+  compact?: boolean;
+  part?: 'all' | 'summary' | 'record';
+}) {
   const descriptionOnly = profile.review === 'description';
+  const showSummary = part !== 'record';
+  const showRecord = part !== 'summary' && !descriptionOnly;
+  if (!showSummary && !showRecord) return null;
+  const headingId = part === 'record' ? 'track-record-heading' : 'funder-about-heading';
+  const heading = part === 'summary' || descriptionOnly
+    ? `About ${profile.funder}`
+    : part === 'record' ? 'Track record' : `Track record: ${profile.funder}`;
+  // The review note sits with the record, or with the summary when there is no record.
+  const showNote = part !== 'summary' || descriptionOnly;
   return (
     <section
-      aria-labelledby="track-record-heading"
+      aria-labelledby={headingId}
       className={compact ? 'space-y-3' : 'bg-white border border-gray-200 rounded-lg p-6 mb-6'}
     >
-      <div>
-        <h2
-          id="track-record-heading"
-          className={compact ? 'text-base font-semibold text-gray-900' : 'font-display text-xl font-bold text-gray-900'}
-        >
-          {descriptionOnly ? `About ${profile.funder}` : `Track record: ${profile.funder}`}
-        </h2>
-        <p className={`mt-2 text-gray-700 leading-relaxed ${compact ? 'text-sm' : ''}`}>{profile.summary}</p>
-        {profile.summary_sources && profile.summary_sources.length > 0 && (
-          <SourceList sources={profile.summary_sources} />
-        )}
-      </div>
+      <h2
+        id={headingId}
+        className={compact ? 'text-base font-semibold text-gray-900' : 'font-display text-xl font-bold text-gray-900'}
+      >
+        {heading}
+      </h2>
+      {showSummary && (
+        <div>
+          <p className={`mt-2 text-gray-700 leading-relaxed ${compact ? 'text-sm' : ''}`}>{profile.summary}</p>
+          {profile.summary_sources && profile.summary_sources.length > 0 && (
+            <SourceList sources={profile.summary_sources} />
+          )}
+        </div>
+      )}
 
-      {descriptionOnly ? null : profile.record.length === 0 ? (
+      {showRecord && (profile.record.length === 0 ? (
         <p className={`mt-4 text-gray-700 ${compact ? 'text-sm' : ''}`}>
           No dated entries: nothing found in court records, agency findings, internal documents or peer-reviewed
           research that meets our evidence standard.
@@ -89,21 +130,9 @@ export default function FunderProfile({ profile, compact = false }: { profile: F
             </li>
           ))}
         </ol>
-      )}
+      ))}
 
-      {descriptionOnly ? (
-        <p className="mt-5 text-xs text-gray-600">
-          Description added {formatReviewDate(profile.last_reviewed)}. A full review of the track record has not been
-          done yet.{' '}
-          <Link href="/editorial-policy" className="underline underline-offset-2">Editorial policy and corrections</Link>
-        </p>
-      ) : (
-        <p className="mt-5 text-xs text-gray-600">
-          Last reviewed {formatReviewDate(profile.last_reviewed)}. Every entry cites a court record, agency finding,
-          internal documents or peer-reviewed research.{' '}
-          <Link href="/editorial-policy" className="underline underline-offset-2">Editorial policy and corrections</Link>
-        </p>
-      )}
+      {showNote && <ReviewNote profile={profile} />}
     </section>
   );
 }

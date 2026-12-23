@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, ExternalLink, Maximize2, Minimize2, RotateCw, Search, X } from 'lucide-react';
+import { AlertCircle, Maximize2, Minimize2, RotateCw, Search, X } from 'lucide-react';
 import FunderProfile from '@/components/FunderProfile';
 import { fundingApi, CompanyDetailsResponse, FunderFamily, FunderFamilyMember } from '../services/api';
 import { formatCategoryDisplayName, getCategoryColor, getCategoryTextColor } from '@/constants/categories';
@@ -506,22 +506,6 @@ const FundingTable: React.FC<{ className?: string }> = ({ className = '' }) => {
               </div>
 
               {details?.success && details.profile && <FunderProfile profile={details.profile} compact />}
-
-              {details?.success && details.description?.description && (
-                <div className="text-sm">
-                  <p className="text-gray-700 leading-relaxed">{details.description.description}</p>
-                  {details.description.url && (
-                    <a
-                      href={details.description.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 mt-1 font-medium text-accent underline underline-offset-2"
-                    >
-                      Read more on Wikipedia <ExternalLink size={13} aria-hidden="true" />
-                    </a>
-                  )}
-                </div>
-              )}
 
               <a
                 href={`/companies?q=${encodeURIComponent(selected.member.name)}`}
