@@ -199,6 +199,39 @@ export interface FunderFamily {
   members: FunderFamilyMember[];
 }
 
+export interface FundingInsightsYear {
+  year: number;
+  funded: number;
+  corporate: number;
+  industryBacked: number;
+  industry: number;
+}
+
+export interface FundingInsightsClass {
+  name: string;
+  government: number;
+  industry: number;
+  governmentShare: number;
+  industryShare: number;
+}
+
+export interface FundingInsightsFunder {
+  name: string;
+  type: string;
+  studies: number;
+  years: Record<string, number>;
+  classes: Record<string, number>;
+}
+
+export interface FundingInsightsResponse {
+  success: boolean;
+  totals?: { funded: number; corporate: number; industryBacked: number; industry: number; government: number };
+  years?: FundingInsightsYear[];
+  chemicalClasses?: FundingInsightsClass[];
+  topIndustryFunders?: FundingInsightsFunder[];
+  message?: string;
+}
+
 export interface FunderFamiliesResponse {
   success: boolean;
   families?: FunderFamily[];
@@ -362,6 +395,17 @@ export const fundingApi = {
         success: false,
         message: 'Failed to load funding data'
       };
+    }
+  },
+
+  // Industry share by year, chemical classes and top industry funders
+  getFundingInsights: async (): Promise<FundingInsightsResponse> => {
+    try {
+      const response = await apiClient.get('/funding-insights/');
+      return response.data;
+    } catch (error) {
+      debugError('Funding insights API error:', error);
+      return { success: false, message: 'Could not load these charts. The server may be starting up; try again in a minute.' };
     }
   },
 

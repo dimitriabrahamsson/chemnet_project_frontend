@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import Navigation from '@/components/Navigation';
+import FundingInsights from '@/components/FundingInsights';
 import { buildApiUrl } from '@/services/api';
 import { debugError } from '@/utils/logger';
 import { getCategoryColor } from '@/constants/categories';
@@ -584,6 +585,12 @@ export default function FundingSourceDrilldown() {
               <li>• In a category, the pie view shows the top 10 sources and groups the rest as &quot;All other sources&quot;</li>
               <li>• Use the &quot;Back to Categories&quot; button to return to the overview</li>
             </ul>
+          </div>
+        )}
+
+        {!selectedCategory && (
+          <div className="mt-12">
+            <FundingInsights />
           </div>
         )}
       </div>
