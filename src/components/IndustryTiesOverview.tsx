@@ -55,7 +55,7 @@ export default function IndustryTiesOverview() {
   return (
     <section className="rounded-lg border border-gray-200 bg-white p-5 sm:p-7" aria-labelledby="industry-overview-heading">
       <p className="mb-1 text-xs font-semibold uppercase tracking-[0.1em] text-accent">Industry ties</p>
-      <h3 id="industry-overview-heading" className="font-display text-2xl leading-tight text-ink sm:text-[26px]">
+      <h3 id="industry-overview-heading" className="font-display text-2xl font-semibold leading-tight text-ink sm:text-[26px]">
         Industry funding is only part of the picture: industry-affiliated authors
       </h3>
       <p className="mb-5 mt-2 max-w-3xl text-sm leading-relaxed text-gray-600">

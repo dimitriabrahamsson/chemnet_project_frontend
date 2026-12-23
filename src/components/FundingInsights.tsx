@@ -44,7 +44,7 @@ function Card({ kicker, title, intro, children }: { kicker: string; title: strin
   return (
     <section className="rounded-lg border border-gray-200 bg-white p-5 sm:p-7">
       <p className="mb-1 text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: '#0F6E6E' }}>{kicker}</p>
-      <h3 className="font-display text-2xl leading-tight text-ink sm:text-[26px]">{title}</h3>
+      <h3 className="font-display text-2xl font-semibold leading-tight text-ink sm:text-[26px]">{title}</h3>
       <p className="mb-5 mt-2 max-w-3xl text-sm leading-relaxed text-gray-600">{intro}</p>
       {children}
     </section>
