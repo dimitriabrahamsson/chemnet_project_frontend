@@ -1,6 +1,7 @@
 // What the database covers. Update this list (and nothing else) when journals
 // or years are added to the data: the homepage, footer and page description
-// are written from it.
+// are written from it. `papers` = studies the site keeps (papers with authors),
+// as /api/data-info/ reports per journal, so the homepage matches the charts.
 
 export interface JournalCoverage {
   name: string;
@@ -11,10 +12,10 @@ export interface JournalCoverage {
 }
 
 export const JOURNALS: JournalCoverage[] = [
-  { name: "Environmental Science & Technology", short: "ES&T", papers: 37284, firstYear: 2002, lastYear: 2024 },
-  { name: "ACS Omega", short: "ACS Omega", papers: 26781, firstYear: 2016, lastYear: 2024 },
-  { name: "Journal of Agricultural and Food Chemistry", short: "J. Agric. Food Chem.", papers: 17873, firstYear: 2014, lastYear: 2024 },
-  { name: "Chemical Research in Toxicology", short: "Chem. Res. Toxicol.", papers: 2708, firstYear: 2014, lastYear: 2024 },
+  { name: "Environmental Science & Technology", short: "ES&T", papers: 36197, firstYear: 2002, lastYear: 2024 },
+  { name: "ACS Omega", short: "ACS Omega", papers: 26243, firstYear: 2016, lastYear: 2024 },
+  { name: "Journal of Agricultural and Food Chemistry", short: "J. Agric. Food Chem.", papers: 16855, firstYear: 2014, lastYear: 2024 },
+  { name: "Chemical Research in Toxicology", short: "Chem. Res. Toxicol.", papers: 2486, firstYear: 2014, lastYear: 2024 },
 ];
 
 export const TOTAL_PAPERS = JOURNALS.reduce((sum, j) => sum + j.papers, 0);

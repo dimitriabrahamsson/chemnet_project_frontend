@@ -7,7 +7,7 @@ import IndustryTiesOverview from '@/components/IndustryTiesOverview';
 import { buildApiUrl } from '@/services/api';
 import { debugError } from '@/utils/logger';
 import { getCategoryColor } from '@/constants/categories';
-import { JOURNALS } from '@/constants/coverage';
+import { JOURNALS, journalNames, yearRange } from '@/constants/coverage';
 import HorizontalBars from '@/components/HorizontalBars';
 import { ArrowLeft, BarChart3, ExternalLink, PieChart as PieIcon } from 'lucide-react';
 import { PieChart, Pie, Cell, Legend, Tooltip, ResponsiveContainer } from 'recharts';
@@ -293,7 +293,7 @@ export default function FundingSourceDrilldown() {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:py-10">
         <header className="mb-8 max-w-3xl">
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-accent">Data charts</p>
-          <h1 className="font-display text-4xl leading-tight text-ink sm:text-5xl">Who pays for environmental chemistry research?</h1>
+          <h1 className="font-display text-4xl leading-tight text-ink sm:text-5xl">Who pays for chemistry research?</h1>
           <p className="mt-3 text-lg leading-relaxed text-gray-600">
             {studiesByCategory ? (
               <>
@@ -303,7 +303,7 @@ export default function FundingSourceDrilldown() {
                     ; <span className="font-mono">{studiesWithoutFunding.toLocaleString()}</span> more list none
                   </>
                 ) : null}
-                .
+                . Studies from {journalNames('short')}, {yearRange()}.
               </>
             ) : (
               <>

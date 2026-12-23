@@ -12,7 +12,7 @@ export default function FundingPage() {
           <p className="text-sm font-semibold tracking-widest uppercase text-accent mb-2">Funding table</p>
           <h1 className="font-display text-4xl sm:text-5xl font-bold text-ink mb-3">The periodic table of research funders</h1>
           <p className="text-lg text-gray-600">
-            Who pays for environmental chemistry research, grouped like the elements.
+            Who pays for the chemistry research in this database, grouped like the elements.
           </p>
         </div>
 
