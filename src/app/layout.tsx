@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Archivo, IBM_Plex_Mono, Inter } from "next/font/google";
 import Footer from "@/components/Footer";
+import { TOTAL_PAPERS, formatCount, journalNames, yearRange } from "@/constants/coverage";
 import "./globals.css";
 
 const inter = Inter({
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
     template: "%s | Chemical Funding Atlas",
   },
   description:
-    "Who funds the science on the chemicals around us? Trace the funders, universities and researchers behind 37,284 Environmental Science & Technology papers, 2002-2024.",
+    `Who funds the science on the chemicals around us? Trace the funders, universities and researchers behind ${formatCount(TOTAL_PAPERS)} ${journalNames()} papers, ${yearRange()}.`,
 };
 
 export default function RootLayout({

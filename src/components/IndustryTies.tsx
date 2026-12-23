@@ -10,6 +10,7 @@ import {
   IndustryTiesResponse,
 } from '@/services/api';
 import { CATEGORY_COLORS, CATEGORY_DISPLAY_NAMES } from '@/constants/categories';
+import { JOURNALS } from '@/constants/coverage';
 import { INDUSTRY_GROUPS, INDUSTRY_METHODS_HREF } from '@/constants/industryGroups';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -57,6 +58,7 @@ function StudyItem({ study }: { study: IndustryStudy }) {
             <ExternalLink size={12} aria-hidden="true" className="ml-1 inline" />
           </a>
         ) : study.title}
+        {study.journal && JOURNALS.length > 1 && <span className="ml-2 italic text-gray-500">{study.journal}</span>}
       </div>
       <ul className="mt-1.5 space-y-1 text-sm text-gray-700">
         {study.organisations.map((org) => (
