@@ -24,6 +24,7 @@ export function parseConnectionItems(values: unknown): ConnectionItem[] {
     const [, rawName, rawCategory, rawCount] = match;
     const isFunderCategory = rawCategory !== undefined && rawCategory in CATEGORY_COLORS;
     const name = isFunderCategory || rawCategory === undefined ? rawName.trim() : `${rawName.trim()} [${rawCategory}]`;
+    if (!name) return; // e.g. " (24)": an author with no affiliation of their own
     if (isFunderCategory && name.toLowerCase() === 'not found') return;
     items.push({ name, category: isFunderCategory ? rawCategory : undefined, count: Number(rawCount) });
   });

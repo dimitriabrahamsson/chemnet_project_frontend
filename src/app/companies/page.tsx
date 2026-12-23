@@ -6,7 +6,7 @@ import NetworkViewer from '@/components/NetworkViewer';
 import ChemicalGroupSelect from '@/components/ChemicalGroupSelect';
 import { resolveChemicalGroup } from '@/constants/chemicalGroups';
 import { companyApi, handleApiError, CompanySearchResponse, CompanySearchRequest } from '@/services/api';
-import { Search, Building2, ExternalLink } from 'lucide-react';
+import { Search, Building2 } from 'lucide-react';
 import ErrorMessage from '@/components/ErrorMessage';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
 import { parseConnectionItems } from '@/utils/parseConnections';
@@ -313,33 +313,38 @@ export default function CompaniesPage() {
             </div>
           )}
         </div>
-        {/* Description Section */}
-        {searchResults?.description && (
-          <div className="bg-gray-50 p-6 rounded-lg border-l-4 border-blue-500 mb-6">
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">
-              About {searchResults.description.title}
-            </h3>
-            <p className="text-gray-700 leading-relaxed mb-4">
-              {searchResults.description.description}
-            </p>
-            {searchResults.description.url && (
-              <a 
-                href={searchResults.description.url} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-accent underline underline-offset-2 decoration-accent/40 hover:decoration-accent"
-              >
-                Read more on Wikipedia
-                <ExternalLink size={13} aria-hidden="true" />
-              </a>
-            )}
+        {/* 1. Short description */}
+        {searchResults?.success && searchResults.profile && (
+          <FunderProfile profile={searchResults.profile} part="summary" />
+        )}
+        {/* 2. Charts and graphs */}
+        {searchResults && searchResults.success && (
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
+            <NetworkViewer
+              onDetailedVisibleChange={setGraphVisible}
+              iframeUrl={searchResults.iframe_url}
+              graphHtml={searchResults.graph_html}
+              connections={searchResults.connections}
+              isGraphLoading={isGraphLoading}
+              title={`Funding Source Network: ${searchResults.company} (${resultKey}${resultKey === 'Chemicals' && lastQuery?.chemicalGroup && lastQuery.chemicalGroup !== 'All' ? `: ${lastQuery.chemicalGroup}` : ''})`}
+              chartItems={parseConnectionItems(searchResults.connections?.[resultKey])}
+              centerLabel={searchResults.company || ''}
+              itemNoun={nounForConnection(resultKey)}
+              linkFor={linkForConnection(resultKey)}
+            />
           </div>
         )}
-        {searchResults?.success && searchResults.profile && <FunderProfile profile={searchResults.profile} />}
+        {/* 3. More about the funder: track record, industry-affiliated authors, classification */}
+        {searchResults?.success && searchResults.profile && (
+          <FunderProfile profile={searchResults.profile} part="record" />
+        )}
         {searchResults?.success && !searchResults.profile && searchResults.company &&
           hasTrackRecordSection(searchResults.classification?.category) && (
             <TrackRecordNotReviewed funder={searchResults.company} />
           )}
+        {searchResults?.success && searchResults.company && (
+          <IndustryTies kind="funder" name={searchResults.company} />
+        )}
         {searchResults?.success && searchResults.classification && (
           <section className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
             <h2 className="text-lg font-semibold text-gray-900">
@@ -387,26 +392,6 @@ export default function CompaniesPage() {
               </details>
             )}
           </section>
-        )}
-        {searchResults?.success && searchResults.company && (
-          <IndustryTies kind="funder" name={searchResults.company} />
-        )}
-        {/* Results Section */}
-        {searchResults && searchResults.success && (
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
-            <NetworkViewer
-              onDetailedVisibleChange={setGraphVisible}
-              iframeUrl={searchResults.iframe_url}
-              graphHtml={searchResults.graph_html}
-              connections={searchResults.connections}
-              isGraphLoading={isGraphLoading}
-              title={`Funding Source Network: ${searchResults.company} (${resultKey}${resultKey === 'Chemicals' && lastQuery?.chemicalGroup && lastQuery.chemicalGroup !== 'All' ? `: ${lastQuery.chemicalGroup}` : ''})`}
-              chartItems={parseConnectionItems(searchResults.connections?.[resultKey])}
-              centerLabel={searchResults.company || ''}
-              itemNoun={nounForConnection(resultKey)}
-              linkFor={linkForConnection(resultKey)}
-            />
-          </div>
         )}
 
         {/* Examples Section */}
