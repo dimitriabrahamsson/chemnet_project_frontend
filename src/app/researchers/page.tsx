@@ -10,6 +10,7 @@ import { useUrlSearch } from '@/hooks/useUrlSearch';
 import { parseConnectionItems } from '@/utils/parseConnections';
 import { linkForConnection, nounForConnection } from '@/utils/searchLinks';
 import { useInitialExamples } from '@/hooks/useInitialExamples';
+import ResearcherSummary from '@/components/ResearcherCard';
 
 export default function ResearchersPage() {
   const [searchResults, setSearchResults] = useState<ResearcherSearchResponse | null>(null);
@@ -86,7 +87,7 @@ export default function ResearchersPage() {
 
       setSearchResults(result);
 
-      if (!result.success) {
+      if (!result.success && !result.needs_selection) {
         setError(result.message || 'Researcher not found');
       }
     } catch (err) {
@@ -223,12 +224,13 @@ export default function ResearchersPage() {
             <div className="flex items-center gap-2 mb-4">
               <Users className="text-orange-600" size={24} />
               <h3 className="text-lg font-medium text-gray-900">
-                Multiple researchers found with the name &quot;{researcher}&quot;
+                {searchResults.matches.length} researchers match &quot;{researcher}&quot;
               </h3>
             </div>
-            
+
             <p className="text-gray-600 mb-4">
-              Please select a specific researcher or combine all results:
+              These are different people with the same or similar name, told apart by ORCID iD,
+              co-authors and institutions. Pick one, or combine them all.
             </p>
 
             <div className="space-y-3 mb-6">
@@ -242,18 +244,10 @@ export default function ResearchersPage() {
                   }`}
                   onClick={() => handleResearcherSelection(index)}
                 >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="font-medium text-gray-900">{match.Researcher}</div>
-                      <div className="text-sm text-gray-600">
-                        {match.Affiliation} • {match.Country}
-                      </div>
-                      {match.Department && (
-                        <div className="text-sm text-gray-500">{match.Department}</div>
-                      )}
-                    </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <ResearcherSummary match={match} />
                     {selectedIndex === index && (
-                      <UserCheck className="text-orange-600" size={20} />
+                      <UserCheck className="text-orange-600 shrink-0" size={20} />
                     )}
                   </div>
                 </div>
@@ -273,6 +267,20 @@ export default function ResearchersPage() {
         {/* Results Section */}
         {searchResults && searchResults.success && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
+            {searchResults.profile && !combine && (
+              <div className="mb-6 pb-4 border-b border-gray-200">
+                <ResearcherSummary match={searchResults.profile} />
+                {searchResults.matches && searchResults.matches.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => runSearch({ researcher, category })}
+                    className="mt-2 text-sm text-blue-700 hover:underline"
+                  >
+                    {searchResults.matches.length - 1} other {searchResults.matches.length === 2 ? 'researcher shares' : 'researchers share'} this name
+                  </button>
+                )}
+              </div>
+            )}
             <NetworkViewer
               iframeUrl={searchResults.iframe_url}
               graphHtml={searchResults.graph_html}
@@ -308,9 +316,9 @@ export default function ResearchersPage() {
         <details className="bg-orange-50 border border-orange-200 rounded-lg p-6">
           <summary className="cursor-pointer font-medium text-orange-800">How Researcher Search Works</summary>
           <ul className="text-orange-700 space-y-2 mt-3">
-            <li>• <strong>Multiple Affiliations:</strong> Some researchers appear in multiple institutions</li>
-            <li>• <strong>Select Specific:</strong> Choose a specific researcher profile to focus on one affiliation</li>
-            <li>• <strong>Combine All:</strong> Merge all affiliations of a researcher into one network</li>
+            <li>• <strong>One profile per person:</strong> a researcher&apos;s papers are gathered under one profile across spellings of their name and changes of address</li>
+            <li>• <strong>Same name, different people:</strong> people who share a name are told apart by their ORCID iD (in papers&apos; CrossRef records, mostly from about 2016), shared co-authors and institutions. Without that evidence, papers by a common name may still be split or mixed; &quot;Combine all&quot; joins every matchquot;Combine All Researchers&quot;Combine all&quot; joins every matchquot; joins every match</li>
+            <li>• <strong>Affiliations:</strong> before about 2011 the journal&apos;s records list one address block for all authors of a paper, so those papers do not show which author worked where and are not used as anyone&apos;s own affiliation</li>
             <li>• <strong>Collaboration Networks:</strong> Explore research partnerships and co-authorships</li>
             <li>• Click on nodes to find exact studies</li>
             <li>• Click on network nodes to discover research connections</li>
