@@ -254,7 +254,7 @@ export default function ChemicalsPage() {
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
           <SearchForm
             onSearch={handleSearch}
-            placeholder="Enter chemical name (e.g., Aspirin, Caffeine, Glucose)..."
+            placeholder="Enter chemical name (e.g., Benzene, PFOA, Trichloroethene)..."
             examples={searchResults?.success ? [] : examples}
             suggestions={searchResults && !searchResults.success ? searchResults.suggestions : []}
             isLoading={isLoading}

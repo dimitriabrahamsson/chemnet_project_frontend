@@ -122,7 +122,7 @@ export default function CompaniesPage() {
       setSearchResults(connectionsResult);
 
       if (!connectionsResult.success) {
-        setError(connectionsResult.message || 'Company not found');
+        setError(connectionsResult.message || 'Funder not found');
         return;
       }
 
