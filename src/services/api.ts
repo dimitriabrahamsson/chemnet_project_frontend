@@ -37,6 +37,31 @@ export interface ChemicalClassInfo {
   examples: string[];
 }
 
+export interface ChemicalSourceLink {
+  label: string;
+  url: string;
+}
+
+/** Facts panel and the site's own summary for one chemical. */
+export interface ChemicalProfile {
+  name: string;
+  inchikey?: string | null;
+  cid?: number | null;
+  cas?: string | null;
+  dtxsid?: string | null;
+  formula?: string | null;
+  molecular_weight?: number | null;
+  iupac_name?: string | null;
+  /** Set only when the structure is drawn ("molecule"). */
+  smiles?: string | null;
+  structure?: 'molecule' | 'formula' | 'mixture' | 'polymer' | 'mineral' | 'group' | null;
+  structure_note?: string | null;
+  summary?: string | null;
+  summary_sources?: ChemicalSourceLink[];
+  summary_reviewed?: string | null;
+  links?: ChemicalSourceLink[];
+}
+
 export interface ChemicalSearchResponse {
   success: boolean;
   chemical?: string;
@@ -54,11 +79,7 @@ export interface ChemicalSearchResponse {
   all_chemical_names?: string[];
   description?: string;
   description_source?: string;
-  image_url?: string;
-  image_source?: string;
-  image_title?: string;
-  image_description?: string;
-  image_page_title?: string;
+  profile?: ChemicalProfile;
   pubchem_aliases?: string[];
 }
 
