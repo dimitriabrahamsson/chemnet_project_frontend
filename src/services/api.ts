@@ -155,15 +155,28 @@ export interface ResearcherSearchResponse {
   all_researcher_names?: string[];
   needs_selection?: boolean;
   matches?: ResearcherMatch[];
+  /** The researcher shown, when one person was picked or matched. */
+  profile?: ResearcherMatch | null;
 }
 
+/** One person who goes by the searched name (the API tells same-named
+ * researchers apart by ORCID iD, co-authors and institutions). */
 export interface ResearcherMatch {
   Researcher: string;
+  /** Every spelling of the name found in the papers. */
+  Names?: string[];
+  ORCID?: string | null;
+  /** Their most used affiliation of their own; empty when papers only gave
+   * a combined address block for all authors. */
   Affiliation: string;
-  Country: string;
-  Department?: string;
-  Companies?: string[];
-  Collaborators?: string[];
+  OtherAffiliations?: string[];
+  OtherAffiliationCount?: number;
+  /** A combined address block from a paper that did not say which author
+   * worked where. */
+  SharedAffiliation?: string | null;
+  StudyCount?: number;
+  FirstYear?: number | null;
+  LastYear?: number | null;
 }
 
 export interface FundingData {
