@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react';
 import Navigation from '@/components/Navigation';
 import NetworkViewer from '@/components/NetworkViewer';
+import IndustryTies from '@/components/IndustryTies';
 import ChemicalGroupSelect from '@/components/ChemicalGroupSelect';
 import { resolveChemicalGroup } from '@/constants/chemicalGroups';
 import { universityApi, handleApiError, UniversitySearchRequest, UniversitySearchResponse } from '@/services/api';
@@ -268,6 +269,9 @@ export default function UniversitiesPage() {
             </div>
           )}
         </div>
+        {searchResults?.success && searchResults.university && (
+          <IndustryTies kind="university" name={searchResults.university} />
+        )}
         {/* Results Section */}
         {searchResults && searchResults.success && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">

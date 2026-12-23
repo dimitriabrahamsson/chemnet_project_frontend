@@ -20,6 +20,7 @@ export default function Footer() {
         </div>
         <nav aria-label="Footer" className="flex flex-col gap-1.5">
           <Link href="/#methods" className="text-white underline underline-offset-2 hover:text-blue-100">Methods</Link>
+          <Link href="/methods/industry-affiliations" className="text-white underline underline-offset-2 hover:text-blue-100">Industry-affiliated authors</Link>
           <Link href="/editorial-policy" className="text-white underline underline-offset-2 hover:text-blue-100">Editorial policy</Link>
           <Link href="/#contact" className="text-white underline underline-offset-2 hover:text-blue-100">Report a data error</Link>
           <Link href="/#contact" className="text-white underline underline-offset-2 hover:text-blue-100">Contact</Link>

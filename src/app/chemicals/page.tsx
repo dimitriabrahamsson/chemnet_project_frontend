@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Navigation from '@/components/Navigation';
 import SearchForm from '@/components/SearchForm';
 import NetworkViewer from '@/components/NetworkViewer';
+import IndustryTies from '@/components/IndustryTies';
 import { chemicalApi, handleApiError, ChemicalSearchResponse } from '@/services/api';
 import SingletonFilterModal from '@/components/SingletonFilterModal';
 import { extractCountFromString } from '@/utils/extractCount';
@@ -384,6 +385,14 @@ export default function ChemicalsPage() {
                 </div>
               </div>
             </div>
+
+            {(searchResults.chemical || searchResults.inchikey) && (
+              <IndustryTies
+                kind="chemical"
+                name={searchResults.chemical || ''}
+                inchikey={searchResults.inchikey && searchResults.inchikey !== 'Error' ? searchResults.inchikey : undefined}
+              />
+            )}
 
             {/* Network Visualization */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">

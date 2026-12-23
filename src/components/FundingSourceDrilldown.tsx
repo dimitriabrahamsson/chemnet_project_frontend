@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import Navigation from '@/components/Navigation';
 import FundingInsights from '@/components/FundingInsights';
+import IndustryTiesOverview from '@/components/IndustryTiesOverview';
 import { buildApiUrl } from '@/services/api';
 import { debugError } from '@/utils/logger';
 import { getCategoryColor } from '@/constants/categories';
@@ -591,6 +592,9 @@ export default function FundingSourceDrilldown() {
         {!selectedCategory && (
           <div className="mt-12">
             <FundingInsights />
+            <div className="mt-8">
+              <IndustryTiesOverview />
+            </div>
           </div>
         )}
       </div>
