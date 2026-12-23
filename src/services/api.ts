@@ -28,11 +28,22 @@ export interface ChemicalSearchRequest {
   inchikey?: string;
 }
 
+export interface ChemicalClassInfo {
+  key: string;
+  label: string;
+  /** Members of the class found in the data. */
+  member_count: number;
+  /** Well-known members, whether or not they appear in the data. */
+  examples: string[];
+}
+
 export interface ChemicalSearchResponse {
   success: boolean;
   chemical?: string;
   /** Groups the chemical belongs to ("Organic", "PFAS", ...). */
   chemical_groups?: string[];
+  /** Set when the search term names a class of chemicals (siloxanes, PAHs, ...). */
+  chemical_class?: ChemicalClassInfo;
   inchikey?: string;
   iframe_url?: string;
   graph_html?: string | null;
