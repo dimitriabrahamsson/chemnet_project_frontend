@@ -55,6 +55,7 @@ export default function ChemicalsPage() {
     handleFilterChoose,
     handleFilterCancel,
     setGraphVisible,
+    waitForGraphVisible,
   } = useConnectionThreshold();
 
   const chemicalClass = searchResults?.chemical_class;
@@ -109,6 +110,10 @@ export default function ChemicalsPage() {
 
       setIsLoading(false);
       setIsGraphLoading(true);
+
+      // Draw the detailed graph only when its tab is opened.
+      await waitForGraphVisible();
+      if (activeSearchRef.current !== searchId) return;
 
       const fundingSources = Array.isArray(connectionsResult.connections?.['Funding Sources'])
         ? connectionsResult.connections?.['Funding Sources'] as string[]
