@@ -1,22 +1,48 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { Building2, FlaskConical, Globe2, Users } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import NetworkViewer from '@/components/NetworkViewer';
-import ChemicalGroupSelect from '@/components/ChemicalGroupSelect';
-import { resolveChemicalGroup } from '@/constants/chemicalGroups';
-import { companyApi, handleApiError, CompanySearchResponse, CompanySearchRequest } from '@/services/api';
-import { Search, Building2 } from 'lucide-react';
+import { companyApi, handleApiError, CompanySearchResponse, CompanySearchRequest, type ExploreView } from '@/services/api';
 import ErrorMessage from '@/components/ErrorMessage';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
-import { parseConnectionItems } from '@/utils/parseConnections';
-import { linkForConnection, nounForConnection } from '@/utils/searchLinks';
 import SingletonFilterModal from '@/components/SingletonFilterModal';
 import { extractCountFromString } from '@/utils/extractCount';
 import { useConnectionThreshold } from '@/hooks/useConnectionThreshold';
 import { useInitialExamples } from '@/hooks/useInitialExamples';
 import FunderProfile, { TrackRecordNotReviewed, hasTrackRecordSection } from '@/components/FunderProfile';
 import IndustryTies from '@/components/IndustryTies';
+import SearchBox from '@/components/search/SearchBox';
+import { FilterChips, ViewSwitch, type ViewOption } from '@/components/search/SearchControls';
+import ExploreSummary, { VIEW_NOUNS, linkForView } from '@/components/search/ExploreSummary';
+import { exploreItemsToConnections, filtersFromUrl, filtersToUrl, useExplore, type ExploreFilters } from '@/hooks/useExplore';
+import { displayName } from '@/utils/parseConnections';
+
+const VIEWS: ViewOption[] = [
+  { key: 'chemicals', label: 'Chemicals', icon: FlaskConical },
+  { key: 'institutions', label: 'Institutions', icon: Building2 },
+  { key: 'researchers', label: 'Researchers', icon: Users },
+  { key: 'countries', label: 'Countries', icon: Globe2 },
+];
+const VIEW_KEYS = VIEWS.map((view) => view.key);
+const DEFAULT_VIEW: ExploreView = 'chemicals';
+
+/** The older search that draws the detailed graph for a view. */
+const graphRequestFor = (view: ExploreView, chemicalGroup: string): Pick<CompanySearchRequest, 'category' | 'chemical_group' | 'sep_country'> => {
+  switch (view) {
+    case 'chemicals':
+      return { category: 'Chemicals', chemical_group: chemicalGroup };
+    case 'researchers':
+      return { category: 'Researchers' };
+    case 'countries':
+      return { category: 'Affiliations', sep_country: true };
+    default:
+      return { category: 'Affiliations' };
+  }
+};
+
+const defaultFilters = (): ExploreFilters => ({ view: DEFAULT_VIEW, industry: 'all', group: 'All', funderType: 'all' });
 
 export default function CompaniesPage() {
   const [searchResults, setSearchResults] = useState<CompanySearchResponse | null>(null);
@@ -28,6 +54,7 @@ export default function CompaniesPage() {
     return data.example_companies || [];
   });
   const activeSearchRef = useRef(0);
+  const graphKeyRef = useRef('');
   const {
     filterPromptVisible,
     filterInfo,
@@ -36,137 +63,115 @@ export default function CompaniesPage() {
     handleFilterCancel,
     setGraphVisible,
   } = useConnectionThreshold();
-  
+
   const [company, setCompany] = useState('');
-  const [category, setCategory] = useState('Affiliations');
-  const [chemicalGroup, setChemicalGroup] = useState('All');
-  const [sepCountry, setSepCountry] = useState(false);
-
-  const categoryOptions = ['Affiliations', 'Chemicals', 'Researchers', 'Universities'];
-
-  type CompanyQuery = { company: string; category: string; chemicalGroup: string; sepCountry: boolean };
-  const [lastQuery, setLastQuery] = useState<CompanyQuery | null>(null);
-
-  const getGraphCandidates = (connections: unknown, category: string, sepCountry: boolean): string[] => {
-    if (!connections || typeof connections !== 'object') {
-      return [];
-    }
-    const connectionMap = connections as Record<string, unknown>;
-
-    if (category === 'Affiliations') {
-      const key = sepCountry ? 'Countries' : 'Affiliations';
-      return Array.isArray(connectionMap[key]) ? connectionMap[key] as string[] : [];
-    }
-
-    return Array.isArray(connectionMap[category]) ? connectionMap[category] as string[] : [];
-  };
+  const [searched, setSearched] = useState('');
+  const [filters, setFilters] = useState<ExploreFilters>(defaultFilters);
+  const explore = useExplore('funder', searched ? { name: searched } : null, filters);
 
   // ?q= is the search; ?company= is kept for older links from the funding table.
   const writeUrl = useUrlSearch((params) => {
     const name = params.get('q') || params.get('company') || '';
-    const urlCategory = params.get('category');
-    const query: CompanyQuery = {
-      company: name,
-      category: urlCategory && categoryOptions.includes(urlCategory) ? urlCategory : 'Affiliations',
-      chemicalGroup: resolveChemicalGroup(params.get('group')),
-      sepCountry: params.get('by_country') === '1',
-    };
-    setCompany(query.company);
-    setCategory(query.category);
-    setChemicalGroup(query.chemicalGroup);
-    setSepCountry(query.sepCountry);
+    // Older links: ?category=Researchers, ?by_country=1
+    const legacy = params.get('category');
+    if (!params.get('view') && legacy) {
+      const mapped = { Chemicals: 'chemicals', Researchers: 'researchers', Universities: 'institutions', Affiliations: 'institutions' }[legacy];
+      if (mapped) params.set('view', params.get('by_country') === '1' ? 'countries' : mapped);
+    }
+    const nextFilters = filtersFromUrl(params, VIEW_KEYS, DEFAULT_VIEW);
+    setCompany(name);
+    setFilters(nextFilters);
     if (name) {
-      runSearch(query, false);
+      runSearch(name, nextFilters, false);
+    } else {
+      setSearched('');
+      setSearchResults(null);
     }
   });
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!company.trim()) return;
-    runSearch({ company: company.trim(), category, chemicalGroup, sepCountry });
-  };
-
-  const runSearch = async (query: CompanyQuery, updateUrl = true) => {
-    const { category, chemicalGroup, sepCountry } = query;
-    const company = query.company.trim();
-    setCompany(company);
-    setLastQuery(query);
-    if (updateUrl) {
-      writeUrl({
-        q: company,
-        category: category === 'Affiliations' ? undefined : category,
-        group: category === 'Chemicals' && chemicalGroup !== 'All' ? chemicalGroup : undefined,
-        by_country: category === 'Affiliations' && sepCountry,
-      });
-    }
-
-    const searchId = Date.now();
-    activeSearchRef.current = searchId;
-
-    setIsLoading(true);
-    setIsGraphLoading(false);
-    setError('');
-    setSearchResults(null);
-
-    const payload: CompanySearchRequest = {
-      company,
-      category: category as CompanySearchRequest['category'],
-      chemical_group: chemicalGroup as CompanySearchRequest['chemical_group'],
-      sep_country: sepCountry,
-    };
-
+  const loadGraph = useCallback(async (name: string, view: ExploreView, chemicalGroup: string, searchId: number) => {
+    const payload: CompanySearchRequest = { company: name, ...graphRequestFor(view, chemicalGroup) };
+    const key = JSON.stringify(payload);
+    if (graphKeyRef.current === key) return;
+    graphKeyRef.current = key;
+    setIsGraphLoading(true);
+    setSearchResults((previous) => (previous ? { ...previous, iframe_url: undefined, graph_html: undefined } : previous));
     try {
       const connectionsResult = await companyApi.searchCompanyConnections(payload);
-      if (activeSearchRef.current !== searchId) return;
-
-      setSearchResults(connectionsResult);
-
-      if (!connectionsResult.success) {
-        setError(connectionsResult.message || 'Funder not found');
-        return;
-      }
-
-      setIsLoading(false);
-      setIsGraphLoading(true);
-
-      const candidates = getGraphCandidates(connectionsResult.connections, category, sepCountry);
+      if (activeSearchRef.current !== searchId || graphKeyRef.current !== key || !connectionsResult.success) return;
+      setSearchResults((previous) => ({ ...(previous || connectionsResult), connections: connectionsResult.connections }));
+      const connectionMap = (connectionsResult.connections || {}) as Record<string, unknown>;
+      const candidateKey = payload.sep_country ? 'Countries' : payload.category || 'Affiliations';
+      const candidates = Array.isArray(connectionMap[candidateKey]) ? (connectionMap[candidateKey] as string[]) : [];
       const eligibleCount = candidates.filter((item) => {
         const count = extractCountFromString(item);
         return count !== null && count <= 3;
       }).length;
-
       let connectionThreshold: 0 | 1 | 2 | 3 = 0;
       if (candidates.length > 100 && eligibleCount > 0) {
         connectionThreshold = await askConnectionThreshold(candidates.length, eligibleCount);
       }
+      const graphResult = await companyApi.searchCompanyGraph(payload, { connectionThreshold: connectionThreshold || undefined });
+      if (activeSearchRef.current !== searchId || graphKeyRef.current !== key) return;
+      setSearchResults((previous) => ({ ...(previous || graphResult), iframe_url: graphResult.iframe_url, graph_html: graphResult.graph_html }));
+    } catch {
+      // The charts above do not depend on the detailed graph; it shows "Graph not available".
+    } finally {
+      if (activeSearchRef.current === searchId && graphKeyRef.current === key) setIsGraphLoading(false);
+    }
+    // askConnectionThreshold is stable enough: it only sets state and returns a promise.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-      const graphResult = await companyApi.searchCompanyGraph(payload, {
-        connectionThreshold: connectionThreshold || undefined,
-      });
+  const runSearch = async (rawName: string, nextFilters: ExploreFilters, updateUrl = true) => {
+    const name = rawName.trim();
+    if (!name) return;
+    setCompany(name);
+    if (updateUrl) writeUrl({ q: name, ...filtersToUrl(nextFilters, DEFAULT_VIEW) });
+
+    const searchId = Date.now();
+    activeSearchRef.current = searchId;
+    graphKeyRef.current = '';
+    setIsLoading(true);
+    setIsGraphLoading(false);
+    setError('');
+    setSearchResults(null);
+    setSearched(name);
+
+    const payload: CompanySearchRequest = { company: name, ...graphRequestFor(nextFilters.view, nextFilters.group) };
+    try {
+      const result = await companyApi.searchCompanyConnections(payload);
       if (activeSearchRef.current !== searchId) return;
-
-      setSearchResults((previous) => ({ ...(previous || connectionsResult), ...graphResult }));
+      setSearchResults(result);
+      if (!result.success) {
+        setError(result.message || 'Funder not found');
+        return;
+      }
+      setIsLoading(false);
+      graphKeyRef.current = '';
+      loadGraph(result.company || name, nextFilters.view, nextFilters.group, searchId);
     } catch (err) {
       if (activeSearchRef.current !== searchId) return;
-      const errorResult = handleApiError(err);
-      setError(errorResult.message || 'Failed to search company');
+      setError(handleApiError(err).message || 'Failed to search funder');
     } finally {
-      if (activeSearchRef.current === searchId) {
-        setIsLoading(false);
-        setIsGraphLoading(false);
-      }
+      if (activeSearchRef.current === searchId) setIsLoading(false);
     }
   };
 
-  const handleExampleClick = (exampleCompany: string) => {
-    runSearch({ company: exampleCompany, category, chemicalGroup, sepCountry });
+  /** Filters and views apply at once to the search on screen. */
+  const changeFilters = (patch: Partial<ExploreFilters>) => {
+    const next = { ...filters, ...patch };
+    setFilters(next);
+    if (searchResults?.success && searched) {
+      writeUrl({ q: searched, ...filtersToUrl(next, DEFAULT_VIEW) });
+      loadGraph(searchResults.company || searched, next.view, next.group, activeSearchRef.current);
+    }
   };
 
-  const resultKey = !lastQuery
-    ? 'Affiliations'
-    : lastQuery.category === 'Affiliations'
-      ? (lastQuery.sepCountry ? 'Countries' : 'Affiliations')
-      : lastQuery.category;
+  const funderName = searchResults?.company || searched;
+  const view = filters.view;
+  const chartItems = exploreItemsToConnections(explore.data?.success ? explore.data.items : []);
+  const noun = VIEW_NOUNS[view];
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -179,131 +184,48 @@ export default function CompaniesPage() {
         onCancel={handleFilterCancel}
       />
       <div className="max-w-6xl mx-auto px-4 py-8">
-        {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl sm:text-5xl font-bold text-ink mb-3">Funding Source Network Search</h1>
+          <h1 className="text-4xl sm:text-5xl font-bold text-ink mb-3">Funding sources</h1>
           <p className="text-lg text-gray-600">
-            Explore connections to funding sources in research data
+            What a funder&apos;s studies cover: chemicals, institutions, researchers and countries
           </p>
         </div>
 
-        {/* Search Form */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
-          <form onSubmit={handleSearch} className="space-y-6">
-            {/* Company Name Input */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Funding Source Name
-              </label>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <div className="flex-1 relative">
-                  <Building2 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-                  <input
-                    type="text"
-                    value={company}
-                    onChange={(e) => setCompany(e.target.value)}
-                    placeholder="Enter name of a Funding Source (e.g., Dow Chemical Company)..."
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-green-600"
-                    disabled={isLoading}
-                  />
-                  {isLoading && (
-                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                      <div className="animate-spin h-5 w-5 border-2 border-blue-500 border-t-transparent rounded-full"></div>
-                    </div>
-                  )}
-                </div>
-                <button
-                  type="submit"
-                  disabled={isLoading || !company.trim()}
-                  className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2 font-medium"
-                >
-                  <Search size={20} />
-                  Search
-                </button>
-              </div>
-            </div>
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 sm:p-6 mb-8 space-y-5">
+          <SearchBox
+            kind="funder"
+            label="Funding source"
+            value={company}
+            onValueChange={setCompany}
+            onSearch={(name) => runSearch(name, filters)}
+            placeholder="Search a funder, e.g. Dow Chemical Company or US EPA"
+            isLoading={isLoading}
+          />
+          <ViewSwitch options={VIEWS} value={view} onChange={(next) => changeFilters({ view: next })} />
+          <FilterChips
+            industry={filters.industry}
+            onIndustryChange={(industry) => changeFilters({ industry })}
+            yearRange={explore.data?.years}
+            yearFrom={filters.yearFrom}
+            yearTo={filters.yearTo}
+            onYearsChange={(yearFrom, yearTo) => changeFilters({ yearFrom, yearTo })}
+            chemicalGroup={view === 'chemicals' ? filters.group : undefined}
+            onChemicalGroupChange={(group) => changeFilters({ group })}
+          />
 
-            {/* Filter Options */}
-            <div className="grid md:grid-cols-3 gap-4">
-              {/* Category Selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Category
-                </label>
-                <div className="flex flex-wrap gap-3">
-                {(['Affiliations', 'Chemicals', 'Researchers', 'Universities'] as const).map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => setCategory(option)}
-                    className={`px-4 py-2 rounded-full border text-sm font-medium transition-colors ${
-                      category === option
-                        ? 'bg-green-600 text-white border-green-600'
-                        : 'bg-white text-gray-700 border-gray-300 hover:border-green-300 hover:text-green-700'
-                    }`}
-                  >
-                    {option}
-                  </button>
-                ))}
-                </div>
-              </div>
-
-              {/* Chemical Group (only for Chemicals category) */}
-              {category === 'Chemicals' && (
-                <ChemicalGroupSelect
-                  value={chemicalGroup}
-                  onChange={(group) => {
-                    setChemicalGroup(group);
-                    // Changing the group of a finished search shows the new group at once.
-                    if (lastQuery && lastQuery.category === 'Chemicals') {
-                      runSearch({ ...lastQuery, chemicalGroup: group });
-                    }
-                  }}
-                />
-              )}
-
-              {/* Separate by Country (only for Affiliations category) */}
-              {category === 'Affiliations' && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Display Options
-                  </label>
-                  <div className="flex items-center space-x-2">
-                    <input
-                      type="checkbox"
-                      id="sepCountry"
-                      checked={sepCountry}
-                      onChange={(e) => setSepCountry(e.target.checked)}
-                      className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
-                    />
-                    <label htmlFor="sepCountry" className="text-sm text-gray-700">
-                      Separate by Country
-                    </label>
-                  </div>
-                </div>
-              )}
-            </div>
-          </form>
-
-          {/* Error Message */}
           {error && (
-            <ErrorMessage
-              className="mt-4"
-              message={error}
-              onRetry={lastQuery ? () => runSearch(lastQuery) : undefined}
-            />
+            <ErrorMessage message={error} onRetry={searched ? () => runSearch(searched, filters) : undefined} />
           )}
 
-          {/* Suggestions */}
           {searchResults && !searchResults.success && searchResults.suggestions && searchResults.suggestions.length > 0 && (
-            <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
               <h3 className="font-medium text-yellow-800 mb-2">Did you mean:</h3>
               <div className="flex flex-wrap gap-2">
                 {searchResults.suggestions.map((suggestion, index) => (
                   <button
                     key={index}
                     type="button"
-                    onClick={() => handleExampleClick(suggestion)}
+                    onClick={() => runSearch(suggestion, filters)}
                     className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm hover:bg-yellow-200 transition-colors"
                   >
                     {suggestion}
@@ -326,11 +248,15 @@ export default function CompaniesPage() {
               graphHtml={searchResults.graph_html}
               connections={searchResults.connections}
               isGraphLoading={isGraphLoading}
-              title={`Funding Source Network: ${searchResults.company} (${resultKey}${resultKey === 'Chemicals' && lastQuery?.chemicalGroup && lastQuery.chemicalGroup !== 'All' ? `: ${lastQuery.chemicalGroup}` : ''})`}
-              chartItems={parseConnectionItems(searchResults.connections?.[resultKey])}
-              centerLabel={searchResults.company || ''}
-              itemNoun={nounForConnection(resultKey)}
-              linkFor={linkForConnection(resultKey)}
+              title={displayName(funderName)}
+              summary={<ExploreSummary data={explore.data} isLoading={explore.isLoading} />}
+              chartItems={chartItems}
+              centerLabel={funderName}
+              itemNoun={noun}
+              linkFor={linkForView(view)}
+              highlightTies={filters.industry === 'highlight'}
+              rankedTitle={`${noun.charAt(0).toUpperCase()}${noun.slice(1)} in studies funded by ${displayName(funderName)}`}
+              rankedNote={`Each bar counts the studies that acknowledge ${displayName(funderName)} and name it.${filters.industry === 'highlight' ? ' Warm colours are studies with an industry funder or an industry-affiliated author.' : ''} The detailed graph shows all years and ignores the filters.`}
             />
           </div>
         )}
@@ -397,12 +323,12 @@ export default function CompaniesPage() {
         {/* Examples Section */}
         {examples.length > 0 && !searchResults?.success && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
-            <h3 className="text-lg font-medium text-gray-900 mb-4">Try these Funding Source examples:</h3>
+            <h3 className="text-lg font-medium text-gray-900 mb-4">Try these funders:</h3>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
               {examples.map((example, index) => (
                 <button
                   key={index}
-                  onClick={() => handleExampleClick(example)}
+                  onClick={() => runSearch(example, filters)}
                   className="p-3 text-left bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg transition-colors"
                 >
                   <div className="font-medium text-gray-900">{example}</div>
@@ -412,17 +338,14 @@ export default function CompaniesPage() {
           </div>
         )}
 
-        {/* Info Section */}
-        <details className="bg-green-50 border border-green-200 rounded-lg p-6">
-          <summary className="cursor-pointer font-medium text-green-800">How Funding Source Search Works</summary>
-          <ul className="text-green-700 space-y-2 mt-3">
-            <li>• <strong>Affiliations:</strong> Shows Funding Source relationships and partnerships</li>
-            <li>• <strong>Chemicals:</strong> Displays chemicals associated with the Funding Source</li>
-            <li>• <strong>Researchers:</strong> Shows researchers affiliated with the Funding Source</li>
-            <li>• <strong>Universities:</strong> Displays university collaborations</li>
-            <li>• Use filters to refine your search results</li>
-            <li>• Click on nodes to find exact studies</li>
-            <li>• Click on network nodes to explore connections</li>
+        <details className="bg-white border border-gray-200 rounded-lg p-6">
+          <summary className="cursor-pointer font-medium text-ink">How funding source search works</summary>
+          <ul className="text-gray-700 space-y-2 mt-3 list-disc pl-5">
+            <li>Type a name and pick it from the list; each match shows its funder type and how many studies acknowledge it.</li>
+            <li><strong>Show from its studies</strong> picks what the chart lists: the chemicals studied, the institutions and researchers who wrote the studies, or their countries.</li>
+            <li><strong>Industry ties</strong> can highlight, or keep only, studies with an industry funder or an industry-affiliated author.</li>
+            <li>Years and chemical group narrow the studies. Every change applies at once and is kept in the page address, so a view can be shared.</li>
+            <li>Click a name in the chart to search for it.</li>
           </ul>
         </details>
       </div>

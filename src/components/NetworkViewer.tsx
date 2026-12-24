@@ -20,6 +20,11 @@ interface NetworkViewerProps {
   linkFor?: (item: ConnectionItem) => string | undefined;
   /** Told whether the detailed graph is on screen. */
   onDetailedVisibleChange?: (visible: boolean) => void;
+  highlightTies?: boolean;
+  rankedTitle?: string;
+  rankedNote?: string;
+  /** Shown above the chart tabs (e.g. how many studies the filters keep). */
+  summary?: React.ReactNode;
 }
 
 export default function NetworkViewer({
@@ -33,6 +38,10 @@ export default function NetworkViewer({
   itemNoun = 'connections',
   linkFor,
   onDetailedVisibleChange,
+  highlightTies,
+  rankedTitle,
+  rankedNote,
+  summary,
 }: NetworkViewerProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const showsGraphDirectly = !chartItems;
@@ -117,6 +126,8 @@ export default function NetworkViewer({
         <h2 className="text-2xl font-bold text-gray-800">{title}</h2>
       )}
       
+      {summary}
+
       {chartItems ? (
         <ResultCharts
           items={chartItems}
@@ -125,6 +136,9 @@ export default function NetworkViewer({
           linkFor={linkFor}
           detailedGraph={graphView}
           onDetailedVisibleChange={onDetailedVisibleChange}
+          highlightTies={highlightTies}
+          rankedTitle={rankedTitle}
+          rankedNote={rankedNote}
         />
       ) : (
         graphView

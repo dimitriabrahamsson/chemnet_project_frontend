@@ -1,21 +1,38 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { FlaskConical, Landmark, Users } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import NetworkViewer from '@/components/NetworkViewer';
 import IndustryTies from '@/components/IndustryTies';
-import ChemicalGroupSelect from '@/components/ChemicalGroupSelect';
-import { resolveChemicalGroup } from '@/constants/chemicalGroups';
-import { universityApi, handleApiError, UniversitySearchRequest, UniversitySearchResponse } from '@/services/api';
-import { Search, GraduationCap } from 'lucide-react';
+import { universityApi, handleApiError, UniversitySearchRequest, UniversitySearchResponse, type ExploreView } from '@/services/api';
 import ErrorMessage from '@/components/ErrorMessage';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
-import { parseConnectionItems } from '@/utils/parseConnections';
-import { linkForConnection, nounForConnection } from '@/utils/searchLinks';
 import SingletonFilterModal from '@/components/SingletonFilterModal';
 import { extractCountFromString } from '@/utils/extractCount';
 import { useConnectionThreshold } from '@/hooks/useConnectionThreshold';
 import { useInitialExamples } from '@/hooks/useInitialExamples';
+import SearchBox from '@/components/search/SearchBox';
+import { FilterChips, ViewSwitch, type ViewOption } from '@/components/search/SearchControls';
+import ExploreSummary, { VIEW_NOUNS, linkForView } from '@/components/search/ExploreSummary';
+import { exploreItemsToConnections, filtersFromUrl, filtersToUrl, useExplore, type ExploreFilters } from '@/hooks/useExplore';
+import { displayName } from '@/utils/parseConnections';
+
+const VIEWS: ViewOption[] = [
+  { key: 'funders', label: 'Funding sources', icon: Landmark },
+  { key: 'chemicals', label: 'Chemicals', icon: FlaskConical },
+  { key: 'researchers', label: 'Researchers', icon: Users },
+];
+const VIEW_KEYS = VIEWS.map((view) => view.key);
+const DEFAULT_VIEW: ExploreView = 'funders';
+const defaultFilters = (): ExploreFilters => ({ view: DEFAULT_VIEW, industry: 'all', group: 'All', funderType: 'all' });
+
+/** The older search that draws the detailed graph, for the views that have one. */
+const graphRequestFor = (view: ExploreView, chemicalGroup: string): Pick<UniversitySearchRequest, 'category' | 'chemical_group'> | null => {
+  if (view === 'funders') return { category: 'Funding Sources' };
+  if (view === 'chemicals') return { category: 'Chemicals', chemical_group: chemicalGroup };
+  return null;
+};
 
 export default function UniversitiesPage() {
   const [searchResults, setSearchResults] = useState<UniversitySearchResponse | null>(null);
@@ -27,6 +44,7 @@ export default function UniversitiesPage() {
     return data.example_universities || [];
   });
   const activeSearchRef = useRef(0);
+  const graphKeyRef = useRef('');
   const {
     filterPromptVisible,
     filterInfo,
@@ -35,115 +53,113 @@ export default function UniversitiesPage() {
     handleFilterCancel,
     setGraphVisible,
   } = useConnectionThreshold();
-  
-  // Form state
+
   const [university, setUniversity] = useState('');
-  const [category, setCategory] = useState('Funding Sources');
-  const [chemicalGroup, setChemicalGroup] = useState('All');
-
-
-  type UniversityQuery = { university: string; category: string; chemicalGroup: string };
-  const [lastQuery, setLastQuery] = useState<UniversityQuery | null>(null);
+  const [searched, setSearched] = useState('');
+  const [filters, setFilters] = useState<ExploreFilters>(defaultFilters);
+  const explore = useExplore('university', searched ? { name: searched } : null, filters);
 
   const writeUrl = useUrlSearch((params) => {
     const name = params.get('q') || '';
-    const query: UniversityQuery = {
-      university: name,
-      category: params.get('category') === 'Chemicals' ? 'Chemicals' : 'Funding Sources',
-      chemicalGroup: resolveChemicalGroup(params.get('group')),
-    };
-    setUniversity(query.university);
-    setCategory(query.category);
-    setChemicalGroup(query.chemicalGroup);
+    // Older links: ?category=Chemicals
+    if (!params.get('view') && params.get('category') === 'Chemicals') params.set('view', 'chemicals');
+    const nextFilters = filtersFromUrl(params, VIEW_KEYS, DEFAULT_VIEW);
+    setUniversity(name);
+    setFilters(nextFilters);
     if (name) {
-      runSearch(query, false);
+      runSearch(name, nextFilters, false);
+    } else {
+      setSearched('');
+      setSearchResults(null);
     }
   });
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!university.trim()) return;
-    runSearch({ university: university.trim(), category, chemicalGroup });
-  };
-
-  const runSearch = async (query: UniversityQuery, updateUrl = true) => {
-    const { category, chemicalGroup } = query;
-    const university = query.university.trim();
-    setUniversity(university);
-    setLastQuery(query);
-    if (updateUrl) {
-      writeUrl({
-        q: university,
-        category: category === 'Funding Sources' ? undefined : category,
-        group: category === 'Chemicals' && chemicalGroup !== 'All' ? chemicalGroup : undefined,
-      });
+  const loadGraph = useCallback(async (name: string, view: ExploreView, chemicalGroup: string, searchId: number) => {
+    const request = graphRequestFor(view, chemicalGroup);
+    const payload: UniversitySearchRequest | null = request ? { university: name, ...request } : null;
+    const key = JSON.stringify(payload);
+    if (graphKeyRef.current === key) return;
+    graphKeyRef.current = key;
+    setSearchResults((previous) => (previous ? { ...previous, iframe_url: undefined, graph_html: undefined } : previous));
+    if (!payload) {
+      setIsGraphLoading(false);
+      return;
     }
-
-    const searchId = Date.now();
-    activeSearchRef.current = searchId;
-
-    setIsLoading(true);
-    setIsGraphLoading(false);
-    setError('');
-    setSearchResults(null);
-
-    const payload: UniversitySearchRequest = {
-      university,
-      category: category as UniversitySearchRequest['category'],
-      chemical_group: chemicalGroup as UniversitySearchRequest['chemical_group'],
-    };
-
+    setIsGraphLoading(true);
     try {
       const connectionsResult = await universityApi.searchUniversityConnections(payload);
-      if (activeSearchRef.current !== searchId) return;
-
-      setSearchResults(connectionsResult);
-
-      if (!connectionsResult.success) {
-        setError(connectionsResult.message || 'University not found');
-        return;
-      }
-
-      setIsLoading(false);
-      setIsGraphLoading(true);
-
-      const graphKey = category === 'Chemicals' ? 'Chemicals' : 'Funding Sources';
-      const candidates = Array.isArray(connectionsResult.connections?.[graphKey])
-        ? connectionsResult.connections?.[graphKey] as string[]
-        : [];
+      if (activeSearchRef.current !== searchId || graphKeyRef.current !== key || !connectionsResult.success) return;
+      setSearchResults((previous) => ({ ...(previous || connectionsResult), connections: connectionsResult.connections }));
+      const graphKey = payload.category === 'Chemicals' ? 'Chemicals' : 'Funding Sources';
+      const connectionMap = (connectionsResult.connections || {}) as Record<string, unknown>;
+      const candidates = Array.isArray(connectionMap[graphKey]) ? (connectionMap[graphKey] as string[]) : [];
       const eligibleCount = candidates.filter((item) => {
         const count = extractCountFromString(item);
         return count !== null && count <= 3;
       }).length;
-
       let connectionThreshold: 0 | 1 | 2 | 3 = 0;
       if (candidates.length > 100 && eligibleCount > 0) {
         connectionThreshold = await askConnectionThreshold(candidates.length, eligibleCount);
       }
+      const graphResult = await universityApi.searchUniversityGraph(payload, { connectionThreshold: connectionThreshold || undefined });
+      if (activeSearchRef.current !== searchId || graphKeyRef.current !== key) return;
+      setSearchResults((previous) => ({ ...(previous || graphResult), iframe_url: graphResult.iframe_url, graph_html: graphResult.graph_html }));
+    } catch {
+      // The charts do not depend on the detailed graph; it shows "Graph not available".
+    } finally {
+      if (activeSearchRef.current === searchId && graphKeyRef.current === key) setIsGraphLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-      const graphResult = await universityApi.searchUniversityGraph(payload, {
-        connectionThreshold: connectionThreshold || undefined,
-      });
+  const runSearch = async (rawName: string, nextFilters: ExploreFilters, updateUrl = true) => {
+    const name = rawName.trim();
+    if (!name) return;
+    setUniversity(name);
+    if (updateUrl) writeUrl({ q: name, ...filtersToUrl(nextFilters, DEFAULT_VIEW) });
+
+    const searchId = Date.now();
+    activeSearchRef.current = searchId;
+    graphKeyRef.current = '';
+    setIsLoading(true);
+    setIsGraphLoading(false);
+    setError('');
+    setSearchResults(null);
+    setSearched(name);
+
+    // The first request checks the name and gives the details list; it always asks for funding sources.
+    const payload: UniversitySearchRequest = { university: name, ...(graphRequestFor(nextFilters.view, nextFilters.group) || { category: 'Funding Sources' }) };
+    try {
+      const result = await universityApi.searchUniversityConnections(payload);
       if (activeSearchRef.current !== searchId) return;
-
-      setSearchResults((previous) => ({ ...(previous || connectionsResult), ...graphResult }));
+      setSearchResults(result);
+      if (!result.success) {
+        setError(result.message || 'University not found');
+        return;
+      }
+      setIsLoading(false);
+      loadGraph(result.university || name, nextFilters.view, nextFilters.group, searchId);
     } catch (err) {
       if (activeSearchRef.current !== searchId) return;
-      const errorResult = handleApiError(err);
-      setError(errorResult.message || 'Failed to search university');
+      setError(handleApiError(err).message || 'Failed to search university');
     } finally {
-      if (activeSearchRef.current === searchId) {
-        setIsLoading(false);
-        setIsGraphLoading(false);
-      }
+      if (activeSearchRef.current === searchId) setIsLoading(false);
     }
   };
 
-  const handleExampleClick = (exampleUniversity: string) => {
-    runSearch({ university: exampleUniversity, category, chemicalGroup });
+  const changeFilters = (patch: Partial<ExploreFilters>) => {
+    const next = { ...filters, ...patch };
+    setFilters(next);
+    if (searchResults?.success && searched) {
+      writeUrl({ q: searched, ...filtersToUrl(next, DEFAULT_VIEW) });
+      loadGraph(searchResults.university || searched, next.view, next.group, activeSearchRef.current);
+    }
   };
 
-  const resultKey = lastQuery?.category === 'Chemicals' ? 'Chemicals' : 'Funding Sources';
+  const shownName = searchResults?.university || searched;
+  const view = filters.view;
+  const noun = VIEW_NOUNS[view];
+  const hasGraph = graphRequestFor(view, filters.group) !== null;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -156,110 +172,50 @@ export default function UniversitiesPage() {
         onCancel={handleFilterCancel}
       />
       <div className="max-w-6xl mx-auto px-4 py-8">
-        {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl sm:text-5xl font-bold text-ink mb-3">University Network Search</h1>
+          <h1 className="text-4xl sm:text-5xl font-bold text-ink mb-3">Universities</h1>
           <p className="text-lg text-gray-600">
-            Find university research connections and funding sources
+            Who funds a university&apos;s studies, and what its researchers study
           </p>
         </div>
 
-        {/* Search Form */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
-          <form onSubmit={handleSearch} className="space-y-6">
-            {/* University Name Input */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                University Name
-              </label>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <div className="flex-1 relative">
-                  <GraduationCap className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-                  <input
-                    type="text"
-                    value={university}
-                    onChange={(e) => setUniversity(e.target.value)}
-                    placeholder="Enter university name (e.g., Harvard University)..."
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none text-purple-600"
-                    disabled={isLoading}
-                  />
-                  {isLoading && (
-                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                      <div className="animate-spin h-5 w-5 border-2 border-blue-500 border-t-transparent rounded-full"></div>
-                    </div>
-                  )}
-                </div>
-                <button
-                  type="submit"
-                  disabled={isLoading || !university.trim()}
-                  className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2 font-medium"
-                >
-                  <Search size={20} />
-                  Search
-                </button>
-              </div>
-            </div>
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 sm:p-6 mb-8 space-y-5">
+          <SearchBox
+            kind="university"
+            label="University"
+            value={university}
+            onValueChange={setUniversity}
+            onSearch={(name) => runSearch(name, filters)}
+            placeholder="Search a university, e.g. Harvard University"
+            isLoading={isLoading}
+          />
+          <ViewSwitch options={VIEWS} value={view} onChange={(next) => changeFilters({ view: next })} />
+          <FilterChips
+            industry={filters.industry}
+            onIndustryChange={(industry) => changeFilters({ industry })}
+            yearRange={explore.data?.years}
+            yearFrom={filters.yearFrom}
+            yearTo={filters.yearTo}
+            onYearsChange={(yearFrom, yearTo) => changeFilters({ yearFrom, yearTo })}
+            funderType={filters.funderType}
+            onFunderTypeChange={(funderType) => changeFilters({ funderType })}
+            chemicalGroup={view === 'chemicals' ? filters.group : undefined}
+            onChemicalGroupChange={(group) => changeFilters({ group })}
+          />
 
-            {/* Filter Options */}
-            <div className="grid md:grid-cols-2 gap-4">
-              {/* Category Selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Category
-                </label>
-                <div className="flex flex-wrap gap-3">
-                {(['Funding Sources', 'Chemicals'] as const).map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => setCategory(option)}
-                    className={`px-4 py-2 rounded-full border text-sm font-medium transition-colors ${
-                      category === option
-                        ? 'bg-purple-600 text-white border-purple-600'
-                        : 'bg-white text-gray-700 border-gray-300 hover:border-purple-300 hover:text-purple-700'
-                    }`}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
-              </div>
-
-              {/* Chemical Group (only for Chemicals category) */}
-              {category === 'Chemicals' && (
-                <ChemicalGroupSelect
-                  value={chemicalGroup}
-                  onChange={(group) => {
-                    setChemicalGroup(group);
-                    // Changing the group of a finished search shows the new group at once.
-                    if (lastQuery && lastQuery.category === 'Chemicals') {
-                      runSearch({ ...lastQuery, chemicalGroup: group });
-                    }
-                  }}
-                />
-              )}
-            </div>
-          </form>
-
-          {/* Error Message */}
           {error && (
-            <ErrorMessage
-              className="mt-4"
-              message={error}
-              onRetry={lastQuery ? () => runSearch(lastQuery) : undefined}
-            />
+            <ErrorMessage message={error} onRetry={searched ? () => runSearch(searched, filters) : undefined} />
           )}
 
-          {/* Suggestions */}
           {searchResults && !searchResults.success && searchResults.suggestions && searchResults.suggestions.length > 0 && (
-            <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
               <h3 className="font-medium text-yellow-800 mb-2">Did you mean:</h3>
               <div className="flex flex-wrap gap-2">
                 {searchResults.suggestions.map((suggestion, index) => (
                   <button
                     key={index}
                     type="button"
-                    onClick={() => handleExampleClick(suggestion)}
+                    onClick={() => runSearch(suggestion, filters)}
                     className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm hover:bg-yellow-200 transition-colors"
                   >
                     {suggestion}
@@ -269,36 +225,39 @@ export default function UniversitiesPage() {
             </div>
           )}
         </div>
-        {searchResults?.success && searchResults.university && (
-          <IndustryTies kind="university" name={searchResults.university} />
-        )}
-        {/* Results Section */}
         {searchResults && searchResults.success && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
             <NetworkViewer
               onDetailedVisibleChange={setGraphVisible}
-              iframeUrl={searchResults.iframe_url}
-              graphHtml={searchResults.graph_html}
+              iframeUrl={hasGraph ? searchResults.iframe_url : undefined}
+              graphHtml={hasGraph ? searchResults.graph_html : undefined}
               connections={searchResults.connections}
               isGraphLoading={isGraphLoading}
-              title={`University Network: ${searchResults.university} (${resultKey}${resultKey === 'Chemicals' && lastQuery?.chemicalGroup && lastQuery.chemicalGroup !== 'All' ? `: ${lastQuery.chemicalGroup}` : ''})`}
-              chartItems={parseConnectionItems(searchResults.connections?.[resultKey])}
-              centerLabel={searchResults.university || ''}
-              itemNoun={nounForConnection(resultKey)}
-              linkFor={linkForConnection(resultKey)}
+              title={displayName(shownName)}
+              summary={<ExploreSummary data={explore.data} isLoading={explore.isLoading} />}
+              chartItems={exploreItemsToConnections(explore.data?.success ? explore.data.items : [])}
+              centerLabel={shownName}
+              itemNoun={noun}
+              linkFor={linkForView(view)}
+              highlightTies={filters.industry === 'highlight'}
+              rankedTitle={view === 'funders' ? `Who funds studies from ${displayName(shownName)}` : `${noun.charAt(0).toUpperCase()}${noun.slice(1)} in studies from ${displayName(shownName)}`}
+              rankedNote={`Each bar counts the studies with an author at ${displayName(shownName)} that name it.${filters.industry === 'highlight' ? ' Warm colours are studies with an industry funder or an industry-affiliated author.' : ''}${hasGraph ? ' The detailed graph shows all years and ignores the filters.' : ' The detailed graph is drawn for funding sources and chemicals only.'}`}
             />
           </div>
         )}
 
-        {/* Examples Section */}
+        {searchResults?.success && searchResults.university && (
+          <IndustryTies kind="university" name={searchResults.university} />
+        )}
+
         {examples.length > 0 && !searchResults?.success && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
-            <h3 className="text-lg font-medium text-gray-900 mb-4">Try these example universities:</h3>
+            <h3 className="text-lg font-medium text-gray-900 mb-4">Try these universities:</h3>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
               {examples.map((example, index) => (
                 <button
                   key={index}
-                  onClick={() => handleExampleClick(example)}
+                  onClick={() => runSearch(example, filters)}
                   className="p-3 text-left bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg transition-colors"
                 >
                   <div className="font-medium text-gray-900">{example}</div>
@@ -308,16 +267,14 @@ export default function UniversitiesPage() {
           </div>
         )}
 
-        {/* Info Section */}
-        <details className="bg-purple-50 border border-purple-200 rounded-lg p-6">
-          <summary className="cursor-pointer font-medium text-purple-800">How University Search Works</summary>
-          <ul className="text-purple-700 space-y-2 mt-3">
-            <li>• <strong>Funding Sources:</strong> Shows funding organizations and research grants</li>
-            <li>• <strong>Chemicals:</strong> Displays chemicals researched by the university</li>
-            <li>• Use chemical group filters to focus on specific chemical types</li>
-            <li>• Click on network nodes to explore research connections</li>
-            <li>• Click on nodes to find exact studies</li>
-            <li>• Discover collaboration patterns and research networks</li>
+        <details className="bg-white border border-gray-200 rounded-lg p-6">
+          <summary className="cursor-pointer font-medium text-ink">How university search works</summary>
+          <ul className="text-gray-700 space-y-2 mt-3 list-disc pl-5">
+            <li>Type a name and pick it from the list; each match shows how many studies have an author there.</li>
+            <li><strong>Show from its studies</strong> lists who funds them, the chemicals studied, or the researchers.</li>
+            <li><strong>Funder type</strong> keeps only studies with a funder of that type, for example only corporate-funded studies.</li>
+            <li><strong>Industry ties</strong> can highlight, or keep only, studies with an industry funder or an industry-affiliated author.</li>
+            <li>Every change applies at once and is kept in the page address, so a view can be shared.</li>
           </ul>
         </details>
       </div>

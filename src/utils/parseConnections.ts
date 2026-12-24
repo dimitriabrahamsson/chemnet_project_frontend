@@ -5,6 +5,8 @@ export interface ConnectionItem {
   /** Funder category (Government, Company, ...) when the API gives one. */
   category?: string;
   count: number;
+  /** Studies tied to industry, by how (from the explore API). */
+  ties?: { both: number; funded: number; authored: number };
 }
 
 const ITEM_PATTERN = /^(.*?)(?:\s*\[([^\]]+)\])?\s*\((\d+)\)\s*$/;
