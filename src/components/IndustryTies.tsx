@@ -92,7 +92,7 @@ function StudyItem({ study }: { study: IndustryStudy }) {
  * Industry funding and industry-affiliated authors among the studies behind
  * one search result. Facts only: which affiliations the papers list.
  */
-export default function IndustryTies({ kind, name, inchikey }: { kind: IndustryTiesKind; name: string; inchikey?: string }) {
+export default function IndustryTies({ kind, name, inchikey, person }: { kind: IndustryTiesKind; name: string; inchikey?: string; person?: number }) {
   const [data, setData] = useState<IndustryTiesResponse | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -101,14 +101,14 @@ export default function IndustryTies({ kind, name, inchikey }: { kind: IndustryT
     let cancelled = false;
     setLoading(true);
     setData(null);
-    industryApi.getTies({ kind, name, inchikey }).then((response) => {
+    industryApi.getTies({ kind, name, inchikey, person }).then((response) => {
       if (!cancelled) {
         setData(response);
         setLoading(false);
       }
     });
     return () => { cancelled = true; };
-  }, [kind, name, inchikey]);
+  }, [kind, name, inchikey, person]);
 
   if (loading) {
     return (

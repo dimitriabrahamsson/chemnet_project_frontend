@@ -6,6 +6,7 @@ import { ResponsiveContainer, Sankey, Tooltip } from 'recharts';
 import { BarChart3, GitFork, Network, Share2 } from 'lucide-react';
 import { formatCategoryDisplayName, getCategoryColor } from '@/constants/categories';
 import { ConnectionItem, displayName } from '@/utils/parseConnections';
+import { INDUSTRY_GROUPS } from '@/constants/industryGroups';
 
 const CATEGORY_ORDER = ['Government', 'University', 'Foundation', 'Company', 'Industry Nonprofit', 'Unknown'];
 const DEFAULT_COLOR = '#2F5D8C';
@@ -24,9 +25,14 @@ export interface ResultChartsProps {
   detailedGraph: React.ReactNode;
   /** Told whether the detailed graph tab is open, so its loading prompt waits until then. */
   onDetailedVisibleChange?: (visible: boolean) => void;
+  /** Split each ranked bar by the studies' industry ties. */
+  highlightTies?: boolean;
+  /** Replaces the ranked chart's title and note. */
+  rankedTitle?: string;
+  rankedNote?: string;
 }
 
-export default function ResultCharts({ items, centerLabel, itemNoun, linkFor, detailedGraph, onDetailedVisibleChange }: ResultChartsProps) {
+export default function ResultCharts({ items, centerLabel, itemNoun, linkFor, detailedGraph, onDetailedVisibleChange, highlightTies = false, rankedTitle, rankedNote }: ResultChartsProps) {
   const [view, setView] = useState<View>('ranked');
 
   useEffect(() => {
@@ -68,7 +74,15 @@ export default function ResultCharts({ items, centerLabel, itemNoun, linkFor, de
       ) : (
         <>
           {view === 'ranked' && (
-            <RankedChart items={items} centerLabel={centerLabel} itemNoun={itemNoun} linkFor={linkFor} />
+            <RankedChart
+              items={items}
+              centerLabel={centerLabel}
+              itemNoun={itemNoun}
+              linkFor={linkFor}
+              highlightTies={highlightTies && items.some((item) => item.ties)}
+              title={rankedTitle}
+              note={rankedNote}
+            />
           )}
           {view === 'flow' && <FlowChart items={items} centerLabel={centerLabel} itemNoun={itemNoun} />}
           {view === 'network' && (
@@ -132,11 +146,17 @@ function RankedChart({
   centerLabel,
   itemNoun,
   linkFor,
+  highlightTies = false,
+  title,
+  note,
 }: {
   items: ConnectionItem[];
   centerLabel: string;
   itemNoun: string;
   linkFor?: (item: ConnectionItem) => string | undefined;
+  highlightTies?: boolean;
+  title?: string;
+  note?: string;
 }) {
   const [showAll, setShowAll] = useState(false);
   const hasCategories = items.some((item) => item.category);
@@ -170,11 +190,15 @@ function RankedChart({
     <div className="space-y-4">
       <div>
         <h3 className="text-lg font-semibold text-gray-900">
-          {isFunders ? 'Who funds the studies of ' : `Top ${itemNoun} in the studies of `}
-          {displayName(centerLabel)}
+          {title ?? (
+            <>
+              {isFunders ? 'Who funds the studies of ' : `Top ${itemNoun} in the studies of `}
+              {displayName(centerLabel)}
+            </>
+          )}
         </h3>
         <p className="text-sm text-gray-600">
-          Each bar is the number of studies that mention it, among studies that also mention {displayName(centerLabel)}.
+          {note ?? `Each bar is the number of studies that mention it, among studies that also mention ${displayName(centerLabel)}.`}
         </p>
       </div>
 
@@ -193,7 +217,7 @@ function RankedChart({
         </div>
       )}
 
-      <CategoryLegend items={items} />
+      {highlightTies ? <TieLegend /> : <CategoryLegend items={items} />}
 
       <ul className="space-y-1.5">
         {shown.map((item) => (
@@ -202,14 +226,18 @@ function RankedChart({
               <ItemName item={item} linkFor={linkFor} />
             </span>
             <span className="h-4 bg-gray-100 rounded-sm overflow-hidden">
-              <span
-                className="block h-full rounded-sm"
-                style={{
-                  width: `${Math.max(1.5, (item.count / max) * 100)}%`,
-                  background: item.category ? getCategoryColor(item.category) : DEFAULT_COLOR,
-                }}
-                title={item.category ? formatCategoryDisplayName(item.category) : undefined}
-              />
+              {highlightTies && item.ties ? (
+                <TieBar item={item} width={Math.max(1.5, (item.count / max) * 100)} />
+              ) : (
+                <span
+                  className="block h-full rounded-sm"
+                  style={{
+                    width: `${Math.max(1.5, (item.count / max) * 100)}%`,
+                    background: item.category ? getCategoryColor(item.category) : DEFAULT_COLOR,
+                  }}
+                  title={item.category ? formatCategoryDisplayName(item.category) : undefined}
+                />
+              )}
             </span>
             <span className="tabular-nums text-gray-700">{item.count}</span>
           </li>
@@ -224,6 +252,43 @@ function RankedChart({
         )}
         {linkFor && <span className="text-gray-500">Click a name to search for it.</span>}
       </div>
+    </div>
+  );
+}
+
+/** One bar split into studies with both ties, an industry funder only, an industry author only, and neither. */
+function TieBar({ item, width }: { item: ConnectionItem; width: number }) {
+  const ties = item.ties!;
+  const neither = Math.max(0, item.count - ties.both - ties.funded - ties.authored);
+  const parts: Array<[string, number, string]> = [
+    [INDUSTRY_GROUPS[0].color, ties.both, INDUSTRY_GROUPS[0].label],
+    [INDUSTRY_GROUPS[1].color, ties.funded, INDUSTRY_GROUPS[1].label],
+    [INDUSTRY_GROUPS[2].color, ties.authored, INDUSTRY_GROUPS[2].label],
+    [INDUSTRY_GROUPS[3].color, neither, 'No industry tie found'],
+  ];
+  const tied = ties.both + ties.funded + ties.authored;
+  return (
+    <span
+      className="flex h-full overflow-hidden rounded-sm"
+      style={{ width: `${width}%` }}
+      title={`${tied} of ${item.count} ${item.count === 1 ? 'study' : 'studies'} with an industry tie`}
+    >
+      {parts.map(([color, value, label]) =>
+        value > 0 ? <span key={label} className="block h-full" style={{ width: `${(value / item.count) * 100}%`, background: color }} /> : null,
+      )}
+    </span>
+  );
+}
+
+function TieLegend() {
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-700">
+      {INDUSTRY_GROUPS.map((group) => (
+        <span key={group.key} className="flex items-center gap-1.5">
+          <span className="inline-block w-3 h-3 rounded-sm" style={{ background: group.color }} />
+          {group.key === 'neither' ? 'No industry tie found' : group.label}
+        </span>
+      ))}
     </div>
   );
 }

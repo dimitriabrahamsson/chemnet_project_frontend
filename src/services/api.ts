@@ -173,6 +173,8 @@ export interface ResearcherSearchRequest {
   selected_index?: number;
   combine?: boolean;
   category?: 'Funding Sources' | 'Collaborators';
+  /** A person picked from the search box suggestions (see SearchSuggestion.person). */
+  person?: number;
 }
 
 export interface ResearcherSearchResponse {
@@ -209,6 +211,8 @@ export interface ResearcherMatch {
   StudyCount?: number;
   FirstYear?: number | null;
   LastYear?: number | null;
+  /** Which person this is, for /api/explore/ and picking them again. */
+  person?: number;
 }
 
 export interface FundingData {
@@ -576,13 +580,14 @@ export const fundingApi = {
 // Error handling wrapper
 export const industryApi = {
   // Whole dataset, or the studies behind one search result.
-  getTies: async (query?: { kind: IndustryTiesKind; name: string; inchikey?: string }): Promise<IndustryTiesResponse> => {
+  getTies: async (query?: { kind: IndustryTiesKind; name: string; inchikey?: string; person?: number }): Promise<IndustryTiesResponse> => {
     try {
       const params = new URLSearchParams();
       if (query) {
         params.set('kind', query.kind);
         params.set('name', query.name);
         if (query.inchikey) params.set('inchikey', query.inchikey);
+        if (query.person !== undefined) params.set('person', String(query.person));
       }
       const suffix = params.toString() ? `?${params.toString()}` : '';
       const response = await apiClient.get(`/industry-ties/${suffix}`);
@@ -590,6 +595,92 @@ export const industryApi = {
     } catch (error) {
       debugError('Industry ties API error:', error);
       return { success: false, message: 'Could not load industry ties. The server may be starting up; try again in a minute.' };
+    }
+  },
+};
+
+/* ---- Search box suggestions and the charted view of a search (/api/suggest/, /api/explore/) ---- */
+
+export type ExploreKind = 'funder' | 'chemical' | 'university' | 'researcher';
+export type ExploreView = 'chemicals' | 'funders' | 'institutions' | 'researchers' | 'coauthors' | 'countries';
+export type IndustryFilter = 'all' | 'highlight' | 'only';
+
+export interface SearchSuggestion {
+  name: string;
+  /** What it is: "Corporate", "Chemical", "Class of chemicals", "University", or a researcher's institution. */
+  type: string;
+  /** Funder type key (Government, Company, ...) for funders. */
+  category?: string;
+  studies?: number;
+  is_class?: boolean;
+  /** Researchers: which person (row) this is, for same-named people. */
+  person?: number;
+  years?: [number | null, number | null];
+}
+
+export interface ExploreItem {
+  name: string;
+  studies: number;
+  industry_funded: number;
+  industry_authored: number;
+  industry_any: number;
+  category?: string;
+  category_label?: string;
+}
+
+export interface ExploreQuery {
+  kind: ExploreKind;
+  name: string;
+  view: ExploreView;
+  inchikey?: string;
+  person?: number;
+  industry?: IndustryFilter;
+  yearFrom?: number;
+  yearTo?: number;
+  group?: string;
+  funderType?: string;
+}
+
+export interface ExploreResponse {
+  success: boolean;
+  message?: string;
+  name?: string;
+  view?: ExploreView;
+  views?: ExploreView[];
+  /** Studies after the filters. */
+  studies?: number;
+  all_studies?: number;
+  years?: [number, number] | null;
+  ties?: Record<IndustryGroup, number>;
+  items?: ExploreItem[];
+  total_items?: number;
+}
+
+export const exploreApi = {
+  suggest: async (kind: ExploreKind, q: string): Promise<SearchSuggestion[]> => {
+    try {
+      const response = await apiClient.get('/suggest/', { params: { kind, q } });
+      return response.data?.suggestions || [];
+    } catch (error) {
+      debugError('Suggest API error:', error);
+      return [];
+    }
+  },
+  get: async (query: ExploreQuery): Promise<ExploreResponse> => {
+    const params: Record<string, string | number> = { kind: query.kind, name: query.name, view: query.view };
+    if (query.inchikey) params.inchikey = query.inchikey;
+    if (query.person !== undefined) params.person = query.person;
+    if (query.industry && query.industry !== 'all') params.industry = query.industry;
+    if (query.yearFrom) params.year_from = query.yearFrom;
+    if (query.yearTo) params.year_to = query.yearTo;
+    if (query.group && query.group !== 'All') params.group = query.group;
+    if (query.funderType && query.funderType !== 'all') params.funder_type = query.funderType;
+    try {
+      const response = await apiClient.get('/explore/', { params });
+      return response.data;
+    } catch (error) {
+      debugError('Explore API error:', error);
+      return { success: false, message: 'Could not load this view. The server may be starting up; try again in a minute.' };
     }
   },
 };
