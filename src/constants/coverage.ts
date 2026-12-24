@@ -16,6 +16,7 @@ export const JOURNALS: JournalCoverage[] = [
   { name: "ACS Omega", short: "ACS Omega", papers: 26243, firstYear: 2016, lastYear: 2024 },
   { name: "Journal of Agricultural and Food Chemistry", short: "J. Agric. Food Chem.", papers: 16855, firstYear: 2014, lastYear: 2024 },
   { name: "Chemical Research in Toxicology", short: "Chem. Res. Toxicol.", papers: 2486, firstYear: 2014, lastYear: 2024 },
+  { name: "Environmental Science & Technology Letters", short: "ES&T Letters", papers: 1491, firstYear: 2014, lastYear: 2024 },
 ];
 
 export const TOTAL_PAPERS = JOURNALS.reduce((sum, j) => sum + j.papers, 0);
