@@ -52,6 +52,7 @@ export default function UniversitiesPage() {
     handleFilterChoose,
     handleFilterCancel,
     setGraphVisible,
+    waitForGraphVisible,
   } = useConnectionThreshold();
 
   const [university, setUniversity] = useState('');
@@ -74,7 +75,7 @@ export default function UniversitiesPage() {
     }
   });
 
-  const loadGraph = useCallback(async (name: string, view: ExploreView, chemicalGroup: string, searchId: number) => {
+  const loadGraph = useCallback(async (name: string, view: ExploreView, chemicalGroup: string, searchId: number, loaded?: { key: string; result: UniversitySearchResponse }) => {
     const request = graphRequestFor(view, chemicalGroup);
     const payload: UniversitySearchRequest | null = request ? { university: name, ...request } : null;
     const key = JSON.stringify(payload);
@@ -87,7 +88,8 @@ export default function UniversitiesPage() {
     }
     setIsGraphLoading(true);
     try {
-      const connectionsResult = await universityApi.searchUniversityConnections(payload);
+      // The search's first request already gave these when it asked for the same view.
+      const connectionsResult = loaded && loaded.key === key ? loaded.result : await universityApi.searchUniversityConnections(payload);
       if (activeSearchRef.current !== searchId || graphKeyRef.current !== key || !connectionsResult.success) return;
       setSearchResults((previous) => ({ ...(previous || connectionsResult), connections: connectionsResult.connections }));
       const graphKey = payload.category === 'Chemicals' ? 'Chemicals' : 'Funding Sources';
@@ -97,6 +99,9 @@ export default function UniversitiesPage() {
         const count = extractCountFromString(item);
         return count !== null && count <= 3;
       }).length;
+      // Draw the detailed graph only when its tab is opened.
+      await waitForGraphVisible();
+      if (activeSearchRef.current !== searchId || graphKeyRef.current !== key) return;
       let connectionThreshold: 0 | 1 | 2 | 3 = 0;
       if (candidates.length > 100 && eligibleCount > 0) {
         connectionThreshold = await askConnectionThreshold(candidates.length, eligibleCount);
@@ -138,7 +143,10 @@ export default function UniversitiesPage() {
         return;
       }
       setIsLoading(false);
-      loadGraph(result.university || name, nextFilters.view, nextFilters.group, searchId);
+      const resolved = result.university || name;
+      const request = graphRequestFor(nextFilters.view, nextFilters.group);
+      const loadedKey = request ? JSON.stringify({ university: resolved, ...request }) : '';
+      loadGraph(resolved, nextFilters.view, nextFilters.group, searchId, { key: loadedKey, result });
     } catch (err) {
       if (activeSearchRef.current !== searchId) return;
       setError(handleApiError(err).message || 'Failed to search university');

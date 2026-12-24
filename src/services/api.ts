@@ -401,9 +401,9 @@ const postWithMode = async <TRequest, TResponse>(
 };
 
 export const chemicalApi = {
-  // Get example chemicals and all chemical names
+  // Example chemicals (names=0: without the list of every name, which the page does not use)
   getChemicalData: async (): Promise<ChemicalSearchResponse> => {
-    const response = await apiClient.get('/chemicals/');
+    const response = await apiClient.get('/chemicals/', { params: { names: 0 } });
     return response.data;
   },
 
@@ -429,7 +429,7 @@ export const chemicalApi = {
 export const companyApi = {
   // Get example companies and options
   getCompanyData: async (): Promise<CompanySearchResponse> => {
-    const response = await apiClient.get('/companies/');
+    const response = await apiClient.get('/companies/', { params: { names: 0 } });
     return response.data;
   },
 
@@ -455,7 +455,7 @@ export const companyApi = {
 export const universityApi = {
   // Get example universities and options
   getUniversityData: async (): Promise<UniversitySearchResponse> => {
-    const response = await apiClient.get('/universities/');
+    const response = await apiClient.get('/universities/', { params: { names: 0 } });
     return response.data;
   },
 
@@ -481,7 +481,7 @@ export const universityApi = {
 export const researcherApi = {
   // Get example researchers and all researcher names
   getResearcherData: async (): Promise<ResearcherSearchResponse> => {
-    const response = await apiClient.get('/researchers/');
+    const response = await apiClient.get('/researchers/', { params: { names: 0 } });
     return response.data;
   },
 

@@ -62,6 +62,7 @@ export default function CompaniesPage() {
     handleFilterChoose,
     handleFilterCancel,
     setGraphVisible,
+    waitForGraphVisible,
   } = useConnectionThreshold();
 
   const [company, setCompany] = useState('');
@@ -89,7 +90,7 @@ export default function CompaniesPage() {
     }
   });
 
-  const loadGraph = useCallback(async (name: string, view: ExploreView, chemicalGroup: string, searchId: number) => {
+  const loadGraph = useCallback(async (name: string, view: ExploreView, chemicalGroup: string, searchId: number, loaded?: { key: string; result: CompanySearchResponse }) => {
     const payload: CompanySearchRequest = { company: name, ...graphRequestFor(view, chemicalGroup) };
     const key = JSON.stringify(payload);
     if (graphKeyRef.current === key) return;
@@ -97,7 +98,8 @@ export default function CompaniesPage() {
     setIsGraphLoading(true);
     setSearchResults((previous) => (previous ? { ...previous, iframe_url: undefined, graph_html: undefined } : previous));
     try {
-      const connectionsResult = await companyApi.searchCompanyConnections(payload);
+      // The search's first request already gave these when it asked for the same view.
+      const connectionsResult = loaded && loaded.key === key ? loaded.result : await companyApi.searchCompanyConnections(payload);
       if (activeSearchRef.current !== searchId || graphKeyRef.current !== key || !connectionsResult.success) return;
       setSearchResults((previous) => ({ ...(previous || connectionsResult), connections: connectionsResult.connections }));
       const connectionMap = (connectionsResult.connections || {}) as Record<string, unknown>;
@@ -107,6 +109,9 @@ export default function CompaniesPage() {
         const count = extractCountFromString(item);
         return count !== null && count <= 3;
       }).length;
+      // Draw the detailed graph only when its tab is opened.
+      await waitForGraphVisible();
+      if (activeSearchRef.current !== searchId || graphKeyRef.current !== key) return;
       let connectionThreshold: 0 | 1 | 2 | 3 = 0;
       if (candidates.length > 100 && eligibleCount > 0) {
         connectionThreshold = await askConnectionThreshold(candidates.length, eligibleCount);
@@ -149,7 +154,9 @@ export default function CompaniesPage() {
       }
       setIsLoading(false);
       graphKeyRef.current = '';
-      loadGraph(result.company || name, nextFilters.view, nextFilters.group, searchId);
+      const resolved = result.company || name;
+      const loadedKey = JSON.stringify({ company: resolved, ...graphRequestFor(nextFilters.view, nextFilters.group) });
+      loadGraph(resolved, nextFilters.view, nextFilters.group, searchId, { key: loadedKey, result });
     } catch (err) {
       if (activeSearchRef.current !== searchId) return;
       setError(handleApiError(err).message || 'Failed to search funder');
