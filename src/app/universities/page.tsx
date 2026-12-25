@@ -5,6 +5,7 @@ import { FlaskConical, Landmark, Users } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import NetworkViewer from '@/components/NetworkViewer';
 import IndustryTies from '@/components/IndustryTies';
+import StudyList from '@/components/StudyList';
 import { universityApi, handleApiError, UniversitySearchRequest, UniversitySearchResponse, type ExploreView } from '@/services/api';
 import ErrorMessage from '@/components/ErrorMessage';
 import { useUrlSearch } from '@/hooks/useUrlSearch';
@@ -256,6 +257,9 @@ export default function UniversitiesPage() {
 
         {searchResults?.success && searchResults.university && (
           <IndustryTies kind="university" name={searchResults.university} />
+        )}
+        {searchResults?.success && searchResults.university && (
+          <StudyList kind="university" name={searchResults.university} yearFrom={filters.yearFrom} yearTo={filters.yearTo} industryOnly={filters.industry === 'only'} />
         )}
 
         {examples.length > 0 && !searchResults?.success && (
