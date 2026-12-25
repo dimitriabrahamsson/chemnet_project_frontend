@@ -13,6 +13,7 @@ import { useConnectionThreshold } from '@/hooks/useConnectionThreshold';
 import { useInitialExamples } from '@/hooks/useInitialExamples';
 import FunderProfile, { TrackRecordNotReviewed, hasTrackRecordSection } from '@/components/FunderProfile';
 import IndustryTies from '@/components/IndustryTies';
+import StudyList from '@/components/StudyList';
 import SearchBox from '@/components/search/SearchBox';
 import { FilterChips, ViewSwitch, type ViewOption } from '@/components/search/SearchControls';
 import ExploreSummary, { VIEW_NOUNS, linkForView } from '@/components/search/ExploreSummary';
@@ -277,6 +278,9 @@ export default function CompaniesPage() {
           )}
         {searchResults?.success && searchResults.company && (
           <IndustryTies kind="funder" name={searchResults.company} />
+        )}
+        {searchResults?.success && searchResults.company && (
+          <StudyList kind="funder" name={searchResults.company} yearFrom={filters.yearFrom} yearTo={filters.yearTo} industryOnly={filters.industry === 'only'} />
         )}
         {searchResults?.success && searchResults.classification && (
           <section className="bg-white border border-gray-200 rounded-lg p-6 mb-6">

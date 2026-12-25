@@ -685,6 +685,78 @@ export const exploreApi = {
   },
 };
 
+/* ---- The studies behind a search, with DOI links, to read or download (/api/studies/) ---- */
+
+export type StudyTieFilter = 'all' | 'any' | 'funded' | 'authored' | 'both' | 'none';
+export type StudySort = 'newest' | 'oldest' | 'title';
+
+export interface StudyListItem {
+  title: string;
+  year: number | null;
+  journal: string | null;
+  doi: string | null;
+  /** https://doi.org/... when there is a DOI, else the paper's URL. */
+  link: string | null;
+  tie: IndustryGroup;
+  tie_label: string;
+  industry_funders: string[];
+  organisations: Array<{ name: string; type: string }>;
+  authors_with_industry: string[];
+  funders: string[];
+  has_funding_data: boolean;
+  authors: string[];
+}
+
+export interface StudyListQuery {
+  kind: ExploreKind;
+  name: string;
+  inchikey?: string;
+  person?: number;
+  ties?: StudyTieFilter;
+  sort?: StudySort;
+  yearFrom?: number;
+  yearTo?: number;
+  offset?: number;
+  limit?: number;
+}
+
+export interface StudyListResponse {
+  success: boolean;
+  message?: string;
+  name?: string;
+  total?: number;
+  counts?: Record<StudyTieFilter, number>;
+  offset?: number;
+  studies?: StudyListItem[];
+}
+
+function studyListParams(query: StudyListQuery) {
+  const params: Record<string, string> = { kind: query.kind, name: query.name };
+  if (query.inchikey) params.inchikey = query.inchikey;
+  if (query.person !== undefined) params.person = String(query.person);
+  if (query.ties && query.ties !== 'all') params.ties = query.ties;
+  if (query.sort && query.sort !== 'newest') params.sort = query.sort;
+  if (query.yearFrom) params.year_from = String(query.yearFrom);
+  if (query.yearTo) params.year_to = String(query.yearTo);
+  return params;
+}
+
+export const studyListApi = {
+  get: async (query: StudyListQuery): Promise<StudyListResponse> => {
+    const params = { ...studyListParams(query), offset: String(query.offset ?? 0), limit: String(query.limit ?? 50) };
+    try {
+      const response = await apiClient.get('/studies/', { params });
+      return response.data;
+    } catch (error) {
+      debugError('Study list API error:', error);
+      return { success: false, message: 'Could not load the studies. The server may be starting up; try again in a minute.' };
+    }
+  },
+  /** Address of the CSV file with every matching study (abstracts included). */
+  csvUrl: (query: StudyListQuery) =>
+    `${buildApiUrl('/studies/')}?${new URLSearchParams({ ...studyListParams(query), download: 'csv' }).toString()}`,
+};
+
 export const handleApiError = (error: unknown) => {
   debugError('Full error object:', error);
 

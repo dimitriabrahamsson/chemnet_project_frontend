@@ -6,6 +6,7 @@ import Navigation from '@/components/Navigation';
 import ErrorMessage from '@/components/ErrorMessage';
 import NetworkViewer from '@/components/NetworkViewer';
 import IndustryTies from '@/components/IndustryTies';
+import StudyList from '@/components/StudyList';
 import ChemicalProfilePanel from '@/components/ChemicalProfilePanel';
 import { chemicalApi, handleApiError, ChemicalSearchResponse, type ExploreView } from '@/services/api';
 import SingletonFilterModal from '@/components/SingletonFilterModal';
@@ -340,6 +341,14 @@ export default function ChemicalsPage() {
                 kind="chemical"
                 name={searchResults.chemical || ''}
                 inchikey={searchResults.inchikey && searchResults.inchikey !== 'Error' ? searchResults.inchikey : undefined}
+              />
+            )}
+            {(searchResults.chemical || searchResults.inchikey) && (
+              <StudyList
+                kind="chemical"
+                name={searchResults.chemical || ''}
+                inchikey={searchResults.inchikey && searchResults.inchikey !== 'Error' ? searchResults.inchikey : undefined}
+                yearFrom={filters.yearFrom} yearTo={filters.yearTo} industryOnly={filters.industry === 'only'}
               />
             )}
           </>
