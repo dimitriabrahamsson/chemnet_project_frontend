@@ -361,6 +361,11 @@ export interface FundingInsightsResponse {
   years?: FundingInsightsYear[];
   chemicalClasses?: FundingInsightsClass[];
   topIndustryFunders?: FundingInsightsFunder[];
+  countryTies?: {
+    totals: { studies?: number; withCountry?: number; withCountryTied?: number };
+    minStudies: number;
+    countries: { name: string; studies: number; tieBoth: number; tieFunded: number; tieAuthored: number }[];
+  };
   message?: string;
 }
 
