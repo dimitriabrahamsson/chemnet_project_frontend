@@ -13,7 +13,6 @@ import { CATEGORY_COLORS, CATEGORY_DISPLAY_NAMES } from '@/constants/categories'
 
 const CORPORATE = CATEGORY_COLORS.Company;
 const BACKED = CATEGORY_COLORS['Industry Nonprofit'];
-const GOVERNMENT = CATEGORY_COLORS.Government;
 const INK = '#14213D';
 const MUTED = '#5B6475';
 const GRID = '#ECE8E1';
@@ -148,62 +147,230 @@ function IndustryShare({ totals, years }: { totals: NonNullable<FundingInsightsR
   );
 }
 
-/* 2. Dumbbell ------------------------------------------------------------ */
+/* 2. Industry ties within each chemical class ---------------------------- */
 
-function ClassDumbbell({ classes, totals }: { classes: FundingInsightsClass[]; totals: NonNullable<FundingInsightsResponse['totals']> }) {
-  const rows = [...classes].sort((a, b) => b.industryShare - b.governmentShare - (a.industryShare - a.governmentShare));
-  const max = Math.max(10, Math.ceil(Math.max(...rows.flatMap((r) => [r.industryShare, r.governmentShare])) / 10) * 10);
+const FUNDER_ONLY = CORPORATE;
+const FUNDER_AND_AUTHOR = '#8E3A28';
+const AUTHOR_ONLY = '#E6A08F';
+
+type TieRow = { name: string; label: string; studies: number; funded: number; both: number; authored: number; tied: number; share: number };
+
+function tieRow(name: string, label: string, counts: { studies?: number; tieFunded?: number; tieBoth?: number; tieAuthored?: number }): TieRow {
+  const studies = counts.studies ?? 0;
+  const funded = counts.tieFunded ?? 0;
+  const both = counts.tieBoth ?? 0;
+  const authored = counts.tieAuthored ?? 0;
+  const tied = funded + both + authored;
+  return { name, label, studies, funded, both, authored, tied, share: pct(tied, studies) };
+}
+
+function TieLegend() {
+  return (
+    <ul className="mb-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-700">
+      <li className="flex items-center gap-2"><Swatch color={FUNDER_ONLY} />Industry funder only</li>
+      <li className="flex items-center gap-2"><Swatch color={FUNDER_AND_AUTHOR} />Industry funder and author</li>
+      <li className="flex items-center gap-2"><Swatch color={AUTHOR_ONLY} />Industry author only</li>
+    </ul>
+  );
+}
+
+/** Stacked bars: each row's share of studies with an industry funder only, both, or an industry author only. */
+function TieBars({ rows, average, ariaLabel, labelWidth = 290 }: { rows: TieRow[]; average: number; ariaLabel: string; labelWidth?: number }) {
+  const max = Math.max(10, Math.ceil(Math.max(average, ...rows.map((r) => r.share)) / 5) * 5);
   const W = 1000;
-  const LW = 300;
+  const RIGHT = 160;
   const RH = 36;
-  const H = rows.length * RH + 34;
-  const X = (v: number) => LW + (v / max) * (W - LW - 90);
-  const ticks = Array.from({ length: max / 10 + 1 }, (_, i) => i * 10);
-  const biggest = rows[0];
+  const BAR = 20;
+  const H = rows.length * RH + 40;
+  const X = (v: number) => labelWidth + (v / max) * (W - labelWidth - RIGHT);
+  const ticks = Array.from({ length: max / 5 + 1 }, (_, i) => i * 5);
+  const segments = (r: TieRow) => [
+    { key: 'funded', value: r.funded, color: FUNDER_ONLY, label: 'Industry funder only' },
+    { key: 'both', value: r.both, color: FUNDER_AND_AUTHOR, label: 'Industry funder and author' },
+    { key: 'authored', value: r.authored, color: AUTHOR_ONLY, label: 'Industry author only' },
+  ];
+  return (
+    <div className="overflow-x-auto">
+      <div className="min-w-[720px]">
+      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={ariaLabel}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={X(t)} x2={X(t)} y1={0} y2={H - 26} stroke={GRID} />
+            <text x={X(t)} y={H - 8} fontSize={12} fill={MUTED} textAnchor="middle">{t}%</text>
+          </g>
+        ))}
+        {rows.map((r, i) => {
+          const y = i * RH + 8;
+          let x = X(0);
+          return (
+            <g key={r.name}>
+              <text x={0} y={y + 15} fontSize={15} fill={INK}>{r.label}</text>
+              {segments(r).map((seg) => {
+                const w = X(pct(seg.value, r.studies)) - X(0);
+                const rect = (
+                  <rect key={seg.key} x={x} y={y} width={w} height={BAR} fill={seg.color}>
+                    <title>{`${seg.label}: ${fmt(seg.value)} of ${fmt(r.studies)} studies (${pct(seg.value, r.studies).toFixed(1)}%)`}</title>
+                  </rect>
+                );
+                x += w;
+                return rect;
+              })}
+              <text x={x + 8} y={y + 15} fontSize={13} fontWeight={600} fill={INK} style={{ fontFeatureSettings: '"tnum"' }}>
+                {r.share.toFixed(1)}%
+              </text>
+              <text x={W} y={y + 15} fontSize={12} fill={MUTED} textAnchor="end">{fmt(r.studies)} studies</text>
+            </g>
+          );
+        })}
+        <line x1={X(average)} x2={X(average)} y1={0} y2={H - 26} stroke={INK} strokeDasharray="4 3" />
+        <text x={X(average) + 4} y={H - 28} fontSize={12} fill={INK}>average {average.toFixed(1)}%</text>
+      </svg>
+      </div>
+    </div>
+  );
+}
+
+function ClassTies({ classes, totals }: { classes: FundingInsightsClass[]; totals: NonNullable<FundingInsightsResponse['totals']> }) {
+  const rows = classes
+    .filter((c) => (c.studies ?? 0) > 0)
+    .map((c) => tieRow(c.name, shortClass(c.name), c))
+    .sort((a, b) => b.share - a.share);
+  if (!rows.length || !totals.classStudies) return null;
+  const average = pct(totals.classStudiesTied ?? 0, totals.classStudies);
+  const top = rows[0];
+  const bottom = rows[rows.length - 1];
+  const authorsLead = rows.every((r) => r.authored + r.both > r.funded);
   return (
     <Card
       kicker="Chemicals studied"
-      title="What does industry fund, compared with government?"
+      title="How often do studies of each chemical class have an industry tie?"
       intro={
         <>
-          Share of government-funded studies ({fmt(totals.government)}) and industry-funded studies ({fmt(totals.industry)}) that
-          mention each chemical class. A study can mention several classes. Industry-funded studies lean most towards{' '}
-          {lowerFirst(shortClass(biggest.name))}.
+          Each bar is the share of a chemical class&apos;s studies with an industry funder, an industry-affiliated author, or both. Every
+          class is measured against its own studies, so the many government-funded studies do not skew the comparison. The dashed line is
+          the average across all {fmt(totals.classStudies)} studies that mention a chemical class ({average.toFixed(1)}%).{' '}
+          {top.label} studies are the most often industry-tied ({top.share.toFixed(1)}%),{' '}
+          {lowerFirst(bottom.label)} the least ({bottom.share.toFixed(1)}%).
+          {authorsLead && ' In every class, most industry ties involve an industry-affiliated author rather than funding alone.'}
         </>
       }
     >
-      <ul className="mb-3 flex flex-wrap gap-5 text-sm text-gray-700">
-        <li className="flex items-center gap-2"><Swatch color={GOVERNMENT} round />Studies with government funding</li>
-        <li className="flex items-center gap-2"><Swatch color={CORPORATE} round />Studies with industry funding</li>
-      </ul>
-      <div className="overflow-x-auto">
-        <div className="min-w-[720px]">
-        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label="Chemical classes in government-funded and industry-funded studies">
-          {ticks.map((t) => (
-            <g key={t}>
-              <line x1={X(t)} x2={X(t)} y1={0} y2={H - 26} stroke={GRID} />
-              <text x={X(t)} y={H - 8} fontSize={12} fill={MUTED} textAnchor="middle">{t}%</text>
-            </g>
-          ))}
-          {rows.map((r, i) => {
-            const cy = i * RH + 18;
-            const diff = r.industryShare - r.governmentShare;
-            const color = diff >= 1 ? CORPORATE : diff <= -1 ? GOVERNMENT : MUTED;
-            return (
-              <g key={r.name}>
-                <text x={0} y={cy + 5} fontSize={15} fill={INK}>{shortClass(r.name)}</text>
-                <line x1={X(r.governmentShare)} x2={X(r.industryShare)} y1={cy} y2={cy} stroke="#CFCAC0" strokeWidth={4} strokeLinecap="round" />
-                <circle cx={X(r.governmentShare)} cy={cy} r={7} fill={GOVERNMENT}><title>{`Government: ${r.governmentShare}% (${fmt(r.government)} studies)`}</title></circle>
-                <circle cx={X(r.industryShare)} cy={cy} r={7} fill={CORPORATE}><title>{`Industry: ${r.industryShare}% (${fmt(r.industry)} studies)`}</title></circle>
-                <text x={X(Math.max(r.governmentShare, r.industryShare)) + 14} y={cy + 5} fontSize={13} fontWeight={600} fill={color}>
-                  {Math.abs(diff) < 1 ? 'about even' : `${diff > 0 ? '+' : '−'}${Math.abs(diff).toFixed(0)} pts`}
-                </text>
-              </g>
-            );
-          })}
+      <TieLegend />
+      <TieBars rows={rows} average={average} ariaLabel="Share of each chemical class's studies with an industry funder or industry-affiliated author" />
+      <p className="mt-2 text-xs text-gray-600">
+        Industry means corporate and industry-backed organisations. A study can mention several classes. Funding data is thin before 2014, so
+        earlier industry ties come mostly from author affiliations.{' '}
+        <Link href="/methods/industry-affiliations" className="underline">How affiliations are matched</Link>.
+      </p>
+    </Card>
+  );
+}
+
+/* 2b. Industry ties by country -------------------------------------------- */
+
+// The site's country names that the world map spells differently.
+const MAP_NAMES: Record<string, string> = { 'United States of America': 'United States' };
+const MAP_BINS: { from: number; to: number; color: string }[] = [
+  { from: 0, to: 8, color: '#F6E3DD' },
+  { from: 8, to: 11, color: '#EDBBAE' },
+  { from: 11, to: 14, color: '#DE8C78' },
+  { from: 14, to: 17, color: CORPORATE },
+  { from: 17, to: Infinity, color: '#8E3A28' },
+];
+const MAP_NO_DATA = '#E2DED6';
+const binColor = (share: number) => (MAP_BINS.find((b) => share >= b.from && share < b.to) ?? MAP_BINS[0]).color;
+const binLabel = (b: { from: number; to: number }) => (b.to === Infinity ? `${b.from}% or more` : b.from === 0 ? `under ${b.to}%` : `${b.from}–${b.to}%`);
+const BAR_COUNTRIES = 24;
+
+type MapShape = { name: string; d: string };
+
+function useWorldShapes(width: number, height: number) {
+  const [shapes, setShapes] = useState<{ sphere: string; countries: MapShape[] } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([import('d3-geo'), import('topojson-client'), import('world-atlas/countries-110m.json')]).then(([geo, topo, atlas]) => {
+      if (cancelled) return;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const world = ((atlas as any).default ?? atlas) as any;
+      const collection = topo.feature(world, world.objects.countries) as unknown as GeoJSON.FeatureCollection<GeoJSON.Geometry, { name: string }>;
+      const projection = geo.geoNaturalEarth1().fitExtent([[0, 6], [width, height - 6]], { type: 'Sphere' });
+      const path = geo.geoPath(projection);
+      setShapes({
+        sphere: path({ type: 'Sphere' }) ?? '',
+        countries: collection.features
+          .filter((f) => f.properties.name !== 'Antarctica')
+          .map((f) => ({ name: MAP_NAMES[f.properties.name] ?? f.properties.name, d: path(f) ?? '' })),
+      });
+    });
+    return () => { cancelled = true; };
+  }, [width, height]);
+  return shapes;
+}
+
+function CountryTies({ ties }: { ties: NonNullable<FundingInsightsResponse['countryTies']> }) {
+  const W = 1000;
+  const H = 500;
+  const shapes = useWorldShapes(W, H);
+  const rows = ties.countries.map((c) => tieRow(c.name, c.name, c));
+  const byName = new Map(rows.map((r) => [r.name, r]));
+  const average = pct(ties.totals.withCountryTied ?? 0, ties.totals.withCountry ?? 0);
+  const ranked = [...rows].sort((a, b) => b.share - a.share);
+  const bars = [...rows].sort((a, b) => b.studies - a.studies).slice(0, BAR_COUNTRIES).sort((a, b) => b.share - a.share);
+  const highest = ranked.slice(0, 3);
+  const lowest = ranked[ranked.length - 1];
+  const missing = shapes ? rows.filter((r) => !shapes.countries.some((s) => s.name === r.name)).map((r) => r.name) : [];
+  const unknownShare = pct((ties.totals.studies ?? 0) - (ties.totals.withCountry ?? 0), ties.totals.studies ?? 0);
+  if (!rows.length) return null;
+  return (
+    <Card
+      kicker="Where the research comes from"
+      title="Where do studies most often have an industry tie?"
+      intro={
+        <>
+          The share of each country&apos;s studies with an industry funder or an industry-affiliated author. A study counts for every
+          country among its authors&apos; affiliations. {highest.map((r) => `${r.name} (${r.share.toFixed(1)}%)`).join(', ').replace(/, ([^,]*)$/, ' and $1')}{' '}
+          {highest.length > 1 ? 'are' : 'is'} highest; {lowest.name} is lowest ({lowest.share.toFixed(1)}%). The average across studies with a known country is{' '}
+          {average.toFixed(1)}%.
+        </>
+      }
+    >
+      <figure>
+        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label="World map of the share of each country's studies with an industry tie">
+          {shapes ? (
+            <>
+              <path d={shapes.sphere} fill="#F4F2ED" />
+              {shapes.countries.map((c, i) => {
+                const r = byName.get(c.name);
+                return (
+                  <path key={`${c.name}-${i}`} d={c.d} fill={r ? binColor(r.share) : MAP_NO_DATA} stroke="#FFFFFF" strokeWidth={0.5}>
+                    <title>
+                      {r
+                        ? `${r.name}: ${r.share.toFixed(1)}% of ${fmt(r.studies)} studies have an industry tie`
+                        : `${c.name}: fewer than ${fmt(ties.minStudies)} studies`}
+                    </title>
+                  </path>
+                );
+              })}
+            </>
+          ) : (
+            <rect x={0} y={0} width={W} height={H} fill="#F4F2ED" rx={8} />
+          )}
         </svg>
-        </div>
-      </div>
+        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-gray-700">
+          {MAP_BINS.map((b) => (
+            <li key={b.from} className="flex items-center gap-1.5"><Swatch color={b.color} />{binLabel(b)}</li>
+          ))}
+          <li className="flex items-center gap-1.5"><Swatch color={MAP_NO_DATA} />fewer than {fmt(ties.minStudies)} studies</li>
+        </ul>
+      </figure>
+      <h4 className="mb-2 mt-8 text-base font-semibold text-ink">The {bars.length} countries with the most studies</h4>
+      <TieLegend />
+      <TieBars rows={bars} average={average} labelWidth={200} ariaLabel="Share of each country's studies with an industry funder or industry-affiliated author" />
+      <p className="mt-2 text-xs text-gray-600">
+        Countries come from author affiliations; {Math.round(unknownShare)}% of studies have no recognisable country (mostly older papers
+        that list all affiliations as one block) and are left out.
+        {missing.length > 0 && ` Too small to show on the map: ${missing.join(', ')}.`}
+      </p>
     </Card>
   );
 }
@@ -365,7 +532,8 @@ export default function FundingInsights() {
         </p>
       </div>
       <IndustryShare totals={data.totals} years={data.years ?? []} />
-      <ClassDumbbell classes={data.chemicalClasses} totals={data.totals} />
+      <ClassTies classes={data.chemicalClasses} totals={data.totals} />
+      {data.countryTies && <CountryTies ties={data.countryTies} />}
       <FunderHeatmap funders={funders} classNames={classNames} />
       {years.length > 1 && <FunderTimelines funders={funders.slice(0, 12)} years={years.map((y) => y.year)} />}
     </div>

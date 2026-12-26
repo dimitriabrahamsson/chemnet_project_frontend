@@ -330,6 +330,12 @@ export interface FundingInsightsClass {
   industry: number;
   governmentShare: number;
   industryShare: number;
+  // Every study that mentions the class, split by industry tie (funder and
+  // author / funder only / industry-affiliated author only). Missing on older APIs.
+  studies?: number;
+  tieBoth?: number;
+  tieFunded?: number;
+  tieAuthored?: number;
 }
 
 export interface FundingInsightsFunder {
@@ -342,10 +348,24 @@ export interface FundingInsightsFunder {
 
 export interface FundingInsightsResponse {
   success: boolean;
-  totals?: { funded: number; corporate: number; industryBacked: number; industry: number; government: number };
+  totals?: {
+    funded: number;
+    corporate: number;
+    industryBacked: number;
+    industry: number;
+    government: number;
+    // Studies that mention any chemical class, and those with an industry tie.
+    classStudies?: number;
+    classStudiesTied?: number;
+  };
   years?: FundingInsightsYear[];
   chemicalClasses?: FundingInsightsClass[];
   topIndustryFunders?: FundingInsightsFunder[];
+  countryTies?: {
+    totals: { studies?: number; withCountry?: number; withCountryTied?: number };
+    minStudies: number;
+    countries: { name: string; studies: number; tieBoth: number; tieFunded: number; tieAuthored: number }[];
+  };
   message?: string;
 }
 
