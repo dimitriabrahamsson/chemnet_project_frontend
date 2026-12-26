@@ -150,60 +150,162 @@ function IndustryShare({ totals, years }: { totals: NonNullable<FundingInsightsR
 
 /* 2. Dumbbell ------------------------------------------------------------ */
 
+// Gap labels: at least this many points apart counts as a lean.
+const LEAN_PTS = 1;
+
+type Series = {
+  key: string;
+  label: string;
+  legend: string;
+  color: string;
+  hollow?: boolean;
+  share: (c: FundingInsightsClass) => number;
+  count: (c: FundingInsightsClass) => number;
+};
+
+function gapText(diff: number) {
+  if (Math.abs(diff) < 0.5) return '0';
+  return `${diff > 0 ? '+' : '−'}${Math.abs(diff).toFixed(Math.abs(diff) < 10 ? 1 : 0)}`;
+}
+
+function Dot({ x, y, color, hollow, title }: { x: number; y: number; color: string; hollow?: boolean; title: string }) {
+  return hollow ? (
+    <circle cx={x} cy={y} r={6} fill="white" stroke={color} strokeWidth={3}><title>{title}</title></circle>
+  ) : (
+    <circle cx={x} cy={y} r={7} fill={color}><title>{title}</title></circle>
+  );
+}
+
 function ClassDumbbell({ classes, totals }: { classes: FundingInsightsClass[]; totals: NonNullable<FundingInsightsResponse['totals']> }) {
-  const rows = [...classes].sort((a, b) => b.industryShare - b.governmentShare - (a.industryShare - a.governmentShare));
-  const max = Math.max(10, Math.ceil(Math.max(...rows.flatMap((r) => [r.industryShare, r.governmentShare])) / 10) * 10);
-  const W = 1000;
-  const LW = 300;
-  const RH = 36;
-  const H = rows.length * RH + 34;
-  const X = (v: number) => LW + (v / max) * (W - LW - 90);
-  const ticks = Array.from({ length: max / 10 + 1 }, (_, i) => i * 10);
-  const biggest = rows[0];
-  return (
-    <Card
-      kicker="Chemicals studied"
-      title="What does industry fund, compared with government?"
-      intro={
-        <>
-          Share of government-funded studies ({fmt(totals.government)}) and industry-funded studies ({fmt(totals.industry)}) that
-          mention each chemical class. A study can mention several classes. Industry-funded studies lean most towards{' '}
-          {lowerFirst(shortClass(biggest.name))}.
-        </>
+  // Older API answers have no author counts: fall back to funding alone.
+  const withAuthors = totals.governmentOnly !== undefined && totals.industryAuthored !== undefined && classes.every((c) => c.authoredShare !== undefined);
+  const base: Series = withAuthors
+    ? {
+        key: 'gov', label: 'Government only', legend: 'Government-funded studies with no industry tie', color: GOVERNMENT,
+        share: (c) => c.governmentOnlyShare ?? 0, count: (c) => c.governmentOnly ?? 0,
       }
-    >
-      <ul className="mb-3 flex flex-wrap gap-5 text-sm text-gray-700">
-        <li className="flex items-center gap-2"><Swatch color={GOVERNMENT} round />Studies with government funding</li>
-        <li className="flex items-center gap-2"><Swatch color={CORPORATE} round />Studies with industry funding</li>
+    : {
+        key: 'gov', label: 'Government', legend: 'Studies with government funding', color: GOVERNMENT,
+        share: (c) => c.governmentShare, count: (c) => c.government,
+      };
+  const industry: Series[] = [
+    {
+      key: 'funded', label: 'Industry funder', legend: 'Studies with an industry funder', color: CORPORATE,
+      share: (c) => c.industryShare, count: (c) => c.industry,
+    },
+    ...(withAuthors
+      ? [{
+          key: 'authored', label: 'Industry author', legend: 'Studies with an industry-affiliated author', color: CORPORATE, hollow: true,
+          share: (c: FundingInsightsClass) => c.authoredShare ?? 0, count: (c: FundingInsightsClass) => c.authored ?? 0,
+        }]
+      : []),
+  ];
+  const gaps = (c: FundingInsightsClass) => industry.map((s) => s.share(c) - base.share(c));
+  const meanGap = (c: FundingInsightsClass) => gaps(c).reduce((a, b) => a + b, 0) / industry.length;
+  const rows = [...classes].sort((a, b) => meanGap(b) - meanGap(a));
+  const all = [base, ...industry];
+  const max = Math.max(10, Math.ceil(Math.max(...rows.flatMap((r) => all.map((s) => s.share(r)))) / 10) * 10);
+  const W = 1000;
+  const LW = 290;
+  const GAP_COL = 82;
+  const RIGHT = industry.length * GAP_COL + 30;
+  const RH = 36;
+  const TOP = 30;
+  const H = rows.length * RH + TOP + 34;
+  const X = (v: number) => LW + (v / max) * (W - LW - RIGHT);
+  const ticks = Array.from({ length: max / 10 + 1 }, (_, i) => i * 10);
+  const gapX = (i: number) => W - (industry.length - i) * GAP_COL + GAP_COL / 2;
+  const gapColor = (d: number) => (d >= LEAN_PTS ? CORPORATE : d <= -LEAN_PTS ? GOVERNMENT : MUTED);
+  const biggest = rows[0];
+  // Where counting authors moves the picture most, compared with funders alone.
+  const shift = withAuthors
+    ? [...rows].sort((a, b) => Math.abs(industry[1].share(b) - b.industryShare) - Math.abs(industry[1].share(a) - a.industryShare))[0]
+    : null;
+
+  const title = withAuthors
+    ? 'What do industry-tied studies focus on, compared with government?'
+    : 'What does industry fund, compared with government?';
+  const intro = withAuthors ? (
+    <>
+      Industry reaches research through its funding and through its own scientists. Of {fmt(totals.anyIndustryTie ?? 0)} studies
+      with an industry tie, {fmt(totals.industry)} name an industry funder and {fmt(totals.industryAuthored ?? 0)} have an author with
+      an industry affiliation (some have both). Each dot is the share of a group&apos;s studies that mention a chemical class; blue is
+      the {fmt(totals.governmentOnly ?? 0)} government-funded studies with no industry tie. Industry-tied studies lean most towards{' '}
+      {lowerFirst(shortClass(biggest.name))}
+      {shift && Math.abs(industry[1].share(shift) - shift.industryShare) >= LEAN_PTS ? (
+        <>
+          ; counting authors changes the picture most for {lowerFirst(shortClass(shift.name))} ({shift.industryShare}% of
+          industry-funded studies, {industry[1].share(shift)}% of studies with an industry author).
+        </>
+      ) : '.'}
+    </>
+  ) : (
+    <>
+      Share of government-funded studies ({fmt(totals.government)}) and industry-funded studies ({fmt(totals.industry)}) that
+      mention each chemical class. A study can mention several classes. Industry-funded studies lean most towards{' '}
+      {lowerFirst(shortClass(biggest.name))}.
+    </>
+  );
+
+  return (
+    <Card kicker="Chemicals studied" title={title} intro={intro}>
+      <ul className="mb-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-700">
+        {all.map((s) => (
+          <li key={s.key} className="flex items-center gap-2">
+            {s.hollow
+              ? <span aria-hidden className="inline-block h-3 w-3 shrink-0 rounded-full border-[3px] bg-white" style={{ borderColor: s.color }} />
+              : <Swatch color={s.color} round />}
+            {s.legend}
+          </li>
+        ))}
       </ul>
       <div className="overflow-x-auto">
-        <div className="min-w-[720px]">
-        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label="Chemical classes in government-funded and industry-funded studies">
+        <div className="min-w-[760px]">
+        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={`Chemical classes in ${all.map((s) => s.label.toLowerCase()).join(', ')} studies`}>
+          {industry.map((s, i) => (
+            <text key={s.key} x={gapX(i)} y={14} fontSize={12} fontWeight={600} fill={MUTED} textAnchor="middle">{s.label.replace('Industry a', 'A').replace('Industry f', 'F')}</text>
+          ))}
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={X(t)} x2={X(t)} y1={0} y2={H - 26} stroke={GRID} />
+              <line x1={X(t)} x2={X(t)} y1={TOP - 6} y2={H - 26} stroke={GRID} />
               <text x={X(t)} y={H - 8} fontSize={12} fill={MUTED} textAnchor="middle">{t}%</text>
             </g>
           ))}
+          <text x={W - (industry.length * GAP_COL)} y={H - 8} fontSize={11} fill={MUTED}>
+            {`pts vs ${base.label.toLowerCase()}`}
+          </text>
           {rows.map((r, i) => {
-            const cy = i * RH + 18;
-            const diff = r.industryShare - r.governmentShare;
-            const color = diff >= 1 ? CORPORATE : diff <= -1 ? GOVERNMENT : MUTED;
+            const cy = TOP + i * RH + 14;
+            const values = all.map((s) => s.share(r));
+            const lo = Math.min(...values);
+            const hi = Math.max(...values);
             return (
               <g key={r.name}>
                 <text x={0} y={cy + 5} fontSize={15} fill={INK}>{shortClass(r.name)}</text>
-                <line x1={X(r.governmentShare)} x2={X(r.industryShare)} y1={cy} y2={cy} stroke="#CFCAC0" strokeWidth={4} strokeLinecap="round" />
-                <circle cx={X(r.governmentShare)} cy={cy} r={7} fill={GOVERNMENT}><title>{`Government: ${r.governmentShare}% (${fmt(r.government)} studies)`}</title></circle>
-                <circle cx={X(r.industryShare)} cy={cy} r={7} fill={CORPORATE}><title>{`Industry: ${r.industryShare}% (${fmt(r.industry)} studies)`}</title></circle>
-                <text x={X(Math.max(r.governmentShare, r.industryShare)) + 14} y={cy + 5} fontSize={13} fontWeight={600} fill={color}>
-                  {Math.abs(diff) < 1 ? 'about even' : `${diff > 0 ? '+' : '−'}${Math.abs(diff).toFixed(0)} pts`}
-                </text>
+                <line x1={X(lo)} x2={X(hi)} y1={cy} y2={cy} stroke="#CFCAC0" strokeWidth={4} strokeLinecap="round" />
+                {all.map((s) => (
+                  <Dot key={s.key} x={X(s.share(r))} y={cy} color={s.color} hollow={s.hollow}
+                    title={`${s.label}: ${s.share(r)}% (${fmt(s.count(r))} studies)`} />
+                ))}
+                {gaps(r).map((d, j) => (
+                  <text key={industry[j].key} x={gapX(j)} y={cy + 5} fontSize={13} fontWeight={600} fill={gapColor(d)} textAnchor="middle"
+                    style={{ fontFeatureSettings: '"tnum"' }}>
+                    {gapText(d)}
+                  </text>
+                ))}
               </g>
             );
           })}
         </svg>
         </div>
       </div>
+      {withAuthors && (
+        <p className="mt-2 text-xs text-gray-600">
+          Industry means corporate and industry-backed organisations. The numbers on the right are percentage points above (+) or below (−)
+          government-only studies. Funding data is thin before 2014, so earlier industry ties come mostly from author affiliations.{' '}
+          <Link href="/methods/industry-affiliations" className="underline">How affiliations are matched</Link>.
+        </p>
+      )}
     </Card>
   );
 }
