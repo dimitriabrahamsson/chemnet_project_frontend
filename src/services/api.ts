@@ -330,11 +330,12 @@ export interface FundingInsightsClass {
   industry: number;
   governmentShare: number;
   industryShare: number;
-  // Present once the API counts industry-affiliated authors as well as funders.
-  governmentOnly?: number;
-  governmentOnlyShare?: number;
-  authored?: number;
-  authoredShare?: number;
+  // Every study that mentions the class, split by industry tie (funder and
+  // author / funder only / industry-affiliated author only). Missing on older APIs.
+  studies?: number;
+  tieBoth?: number;
+  tieFunded?: number;
+  tieAuthored?: number;
 }
 
 export interface FundingInsightsFunder {
@@ -353,10 +354,9 @@ export interface FundingInsightsResponse {
     industryBacked: number;
     industry: number;
     government: number;
-    // Government-funded studies with no industry funder and no industry-affiliated author.
-    governmentOnly?: number;
-    industryAuthored?: number;
-    anyIndustryTie?: number;
+    // Studies that mention any chemical class, and those with an industry tie.
+    classStudies?: number;
+    classStudiesTied?: number;
   };
   years?: FundingInsightsYear[];
   chemicalClasses?: FundingInsightsClass[];
