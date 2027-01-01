@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { journalNames, yearRange } from '@/constants/coverage';
+import { journalsLabel, yearRange } from '@/constants/coverage';
 
 export default function Footer() {
   return (
@@ -8,7 +8,7 @@ export default function Footer() {
         <div className="flex-[1_1_380px]">
           <p className="font-display text-xl font-bold text-white mb-2">Chemical Funding Atlas</p>
           <p>
-            Data: {journalNames()}, {yearRange()}. Funder names from each paper&apos;s CrossRef record,
+            Data: {journalsLabel()}, {yearRange()}. Funder names from each paper&apos;s CrossRef record (OpenAlex where CrossRef has none),
             classified by the project team.
           </p>
         </div>

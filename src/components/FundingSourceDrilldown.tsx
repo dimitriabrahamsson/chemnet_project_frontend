@@ -7,7 +7,7 @@ import IndustryTiesOverview from '@/components/IndustryTiesOverview';
 import { buildApiUrl } from '@/services/api';
 import { debugError } from '@/utils/logger';
 import { getCategoryColor } from '@/constants/categories';
-import { JOURNALS, journalNames, yearRange } from '@/constants/coverage';
+import { JOURNALS, journalNames, journalsLabel, yearRange } from '@/constants/coverage';
 import HorizontalBars from '@/components/HorizontalBars';
 import { ArrowLeft, BarChart3, ExternalLink, PieChart as PieIcon } from 'lucide-react';
 import { PieChart, Pie, Cell, Legend, Tooltip, ResponsiveContainer } from 'recharts';
@@ -305,7 +305,7 @@ export default function FundingSourceDrilldown() {
                     ; <span className="font-mono">{studiesWithoutFunding.toLocaleString()}</span> more list none
                   </>
                 ) : null}
-                . Studies from {journalNames('short')}, {yearRange()}.
+                . Studies from {JOURNALS.length <= 3 ? journalNames('short') : journalsLabel()}, {yearRange()}.
               </>
             ) : (
               <>
