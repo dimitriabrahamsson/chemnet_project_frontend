@@ -12,7 +12,7 @@ export default function IndustryAffiliationMethodsPage() {
         <h1 className="font-display text-3xl font-bold text-gray-900">How we identify industry-affiliated authors</h1>
         <p className="mt-4">
           A study can be tied to industry without naming industry as a funder: one or more of its authors can work for a
-          company or for an organisation that industry funds. We show this next to funding, so readers see both kinds of
+          company or for an organization that industry funds. We show this next to funding, so readers see both kinds of
           tie. Each study falls into one of four groups:
         </p>
         <ul className="mt-2 list-disc pl-6 space-y-1">
@@ -25,12 +25,12 @@ export default function IndustryAffiliationMethodsPage() {
         <h2 className="font-display text-xl font-bold text-gray-900 mt-8">What counts as an industry affiliation</h2>
         <p className="mt-2">
           We use the same two types as for funders. <strong>Corporate</strong> means a company, including state-owned
-          companies and publicly owned utilities. <strong>Industry-backed</strong> means an organisation funded mainly by an
+          companies and publicly owned utilities. <strong>Industry-backed</strong> means an organization funded mainly by an
           industry, such as a trade association (the American Chemistry Council, Cefic, the American Petroleum Institute) or
           an industry research institute (the Electric Power Research Institute, the Health Effects Institute, ECETOC).
         </p>
         <p className="mt-2">
-          Each organisation is also placed in a family, such as oil and gas, chemicals, or consulting, engineering and testing.
+          Each organization is also placed in a family, such as oil and gas, chemicals, or consulting, engineering and testing.
           A consultancy, a contract laboratory or an instrument maker is a company, but it is a different kind of tie from a
           chemical producer, so the family is always shown with the name.
         </p>
@@ -38,20 +38,20 @@ export default function IndustryAffiliationMethodsPage() {
         <h2 className="font-display text-xl font-bold text-gray-900 mt-8">How affiliations are read</h2>
         <ol className="mt-2 list-decimal pl-6 space-y-1">
           <li>We take each author&apos;s affiliation as the paper lists it in the publisher&apos;s metadata.</li>
-          <li>We split it into organisations at semicolons, at &ldquo;, and&rdquo;, and where one address ends and the next organisation begins.</li>
+          <li>We split it into organizations at semicolons, at &ldquo;, and&rdquo;, and where one address ends and the next organization begins.</li>
           <li>
-            An organisation is industry when it matches a reviewed list of about 200 companies and industry-backed bodies,
+            An organization is industry when it matches a reviewed list of about 200 companies and industry-backed bodies,
             or when its name carries a company legal form such as Inc., Ltd., LLC, GmbH, Corporation or Co., Ltd.
           </li>
           <li>
-            An organisation is not counted when the same unit names a university, hospital, government body, national
-            laboratory, public research centre or non-profit. This keeps out public research centres that are legally
+            An organization is not counted when the same unit names a university, hospital, government body, national
+            laboratory, public research center or non-profit. This keeps out public research centers that are legally
             companies (for example Forschungszentrum Jülich GmbH or New Zealand&apos;s Crown research institutes) and
             university units named after a company (for example the BP Institute at the University of Cambridge).
           </li>
         </ol>
         <p className="mt-2">
-          The full list of organisations found, with an example affiliation for each, is available on request through the{' '}
+          The full list of organizations found, with an example affiliation for each, is available on request through the{' '}
           <Link href="/#contact" className="text-accent underline underline-offset-2">contact form</Link>.
         </p>
 
@@ -70,7 +70,7 @@ export default function IndustryAffiliationMethodsPage() {
         <ul className="mt-2 list-disc pl-6 space-y-1">
           <li>
             Before about 2011, most papers&apos; metadata repeats one combined affiliation for every author. For those papers
-            we can tie the organisation to the study but not to a named author, and the site says so.
+            we can tie the organization to the study but not to a named author, and the site says so.
           </li>
           <li>Companies whose names carry no legal form and are not on the list can be missed, so the counts are a lower bound.</li>
           <li>Affiliations are as listed at publication. An author who moved to or from industry later is not counted.</li>

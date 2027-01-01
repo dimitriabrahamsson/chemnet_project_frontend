@@ -7,7 +7,7 @@
  *
  * The Tailwind palettes below are remapped so that the utility classes already
  * used across the pages (gray-*, blue-*, green-*, purple-*, ...) all land on the
- * same restrained palette instead of a different colour per page.
+ * same restrained palette instead of a different color per page.
  */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;

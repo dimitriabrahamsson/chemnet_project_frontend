@@ -21,7 +21,7 @@ const typeName = (type: string) => CATEGORY_DISPLAY_NAMES[type] ?? type;
 export function IndustryGroupBar({ groups, total }: { groups: Record<string, number>; total: number }) {
   return (
     <div>
-      <div className="flex h-5 w-full overflow-hidden rounded-sm" role="img"
+      <div className="flex h-5 w-full overflow-hidden rounded-xs" role="img"
         aria-label={INDUSTRY_GROUPS.map((g) => `${g.label}: ${groups[g.key] ?? 0}`).join('; ')}>
         {INDUSTRY_GROUPS.map((g) => {
           const value = groups[g.key] ?? 0;
@@ -132,7 +132,7 @@ export default function IndustryTies({ kind, name, inchikey, person }: { kind: I
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-gray-700">
         <strong>{fmt(withAuthor)}</strong> of {fmt(total)} {scope} ({pct(withAuthor, total)}%) have at least one author
-        who lists a company or industry-backed organisation as an affiliation.
+        who lists a company or industry-backed organization as an affiliation.
         {data.groups.authored > 0 && (
           <>
             {' '}Of these, <strong>{fmt(data.authored_only_with_funding_data ?? 0)}</strong> list funders but none from
@@ -167,7 +167,7 @@ export default function IndustryTies({ kind, name, inchikey, person }: { kind: I
 
       {data.top_organisations && data.top_organisations.length > 0 && (
         <div className="mt-5">
-          <h3 className="text-sm font-semibold text-gray-900">Organisations the industry-affiliated authors list</h3>
+          <h3 className="text-sm font-semibold text-gray-900">Organizations the industry-affiliated authors list</h3>
           <ul className="mt-2 flex flex-wrap gap-2">
             {data.top_organisations.map((org) => (
               <li key={org.name} className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-3 py-1 text-sm text-gray-800"

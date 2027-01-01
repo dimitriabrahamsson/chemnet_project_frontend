@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-/** Atom colours in the site palette: ink for carbon, muted tones for heteroatoms. */
+/** Atom colors in the site palette: ink for carbon, muted tones for heteroatoms. */
 const ATLAS_THEME = {
   FOREGROUND: '#14213D',
   BACKGROUND: '#FFFFFF',
@@ -41,7 +41,7 @@ type Props = {
   onError?: () => void;
 };
 
-/** A 2D structure drawn in the browser from SMILES, in the site's colours. */
+/** A 2D structure drawn in the browser from SMILES, in the site's colors. */
 export default function ChemicalStructure({ smiles, name, onError }: Props) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [failed, setFailed] = useState(false);

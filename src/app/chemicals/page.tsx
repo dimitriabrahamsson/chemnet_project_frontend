@@ -19,6 +19,7 @@ import SearchBox from '@/components/search/SearchBox';
 import { FilterChips, ViewSwitch, type ViewOption } from '@/components/search/SearchControls';
 import ExploreSummary, { VIEW_NOUNS, linkForView } from '@/components/search/ExploreSummary';
 import { exploreItemsToConnections, filtersFromUrl, filtersToUrl, useExplore, type ExploreFilters } from '@/hooks/useExplore';
+import { PRIMARY_BUTTON } from '@/constants/buttons';
 
 const VIEWS: ViewOption[] = [
   { key: 'funders', label: 'Funding sources', icon: Landmark },
@@ -227,7 +228,7 @@ export default function ChemicalsPage() {
                   className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md outline-none focus:border-accent font-mono text-sm text-ink"
                 />
               </label>
-              <button type="submit" disabled={!chemicalName.trim()} className="h-10 rounded-md bg-ink px-4 text-sm font-semibold text-white disabled:bg-gray-400">
+              <button type="submit" disabled={!chemicalName.trim()} className={`${PRIMARY_BUTTON} h-10 px-4 text-sm`}>
                 Match
               </button>
             </form>
@@ -332,7 +333,7 @@ export default function ChemicalsPage() {
                 linkFor={linkForView(view)}
                 highlightTies={filters.industry === 'highlight'}
                 rankedTitle={view === 'funders' ? `Who funds the studies of ${displayName(shownName)}` : `${noun.charAt(0).toUpperCase()}${noun.slice(1)} that study ${displayName(shownName)}`}
-                rankedNote={`Each bar counts the studies of ${displayName(shownName)} that name it.${filters.industry === 'highlight' ? ' Warm colours are studies with an industry funder or an industry-affiliated author.' : ''}${graphForView ? ' The detailed graph shows all years and ignores the filters.' : ' The detailed graph is drawn for funding sources only.'}`}
+                rankedNote={`Each bar counts the studies of ${displayName(shownName)} that name it.${filters.industry === 'highlight' ? ' Warm colors are studies with an industry funder or an industry-affiliated author.' : ''}${graphForView ? ' The detailed graph shows all years and ignores the filters.' : ' The detailed graph is drawn for funding sources only.'}`}
               />
             </div>
 

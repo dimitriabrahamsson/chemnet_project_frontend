@@ -14,7 +14,7 @@ const typeName = (type: string) => CATEGORY_DISPLAY_NAMES[type] ?? type;
 /**
  * Data Charts section: how many studies have industry funding, an
  * industry-affiliated author, both or neither, by year, and which
- * organisations the industry-affiliated authors list most often.
+ * organizations the industry-affiliated authors list most often.
  */
 export default function IndustryTiesOverview() {
   const [data, setData] = useState<IndustryTiesResponse | null>(null);
@@ -60,7 +60,7 @@ export default function IndustryTiesOverview() {
       </h3>
       <p className="mb-5 mt-2 max-w-3xl text-sm leading-relaxed text-gray-600">
         <strong>{fmt(withAuthor)}</strong> of {fmt(total)} studies ({pct(withAuthor, total).toFixed(1)}%) have at least one
-        author who lists a company or an industry-backed organisation as an affiliation. By comparison, {fmt(funded)} studies
+        author who lists a company or an industry-backed organization as an affiliation. By comparison, {fmt(funded)} studies
         ({pct(funded, total).toFixed(1)}%) name an industry funder. Of the {fmt(data.groups.authored)} studies with an industry
         author but no industry funder, <strong>{fmt(data.authored_only_with_funding_data ?? 0)}</strong> list other funders
         and {fmt(data.authored_only_without_funding_data ?? 0)} have no funding information in the data.
@@ -107,8 +107,8 @@ export default function IndustryTiesOverview() {
 
       {organisations.length > 0 && (
         <>
-          <h4 className="mt-8 text-sm font-semibold text-gray-900">Organisations listed most often by industry-affiliated authors</h4>
-          <p className="mt-1 text-xs text-gray-500">Number of studies with at least one author from each organisation.</p>
+          <h4 className="mt-8 text-sm font-semibold text-gray-900">Organizations listed most often by industry-affiliated authors</h4>
+          <p className="mt-1 text-xs text-gray-500">Number of studies with at least one author from each organization.</p>
           <ul className="mt-3 space-y-1.5">
             {organisations.map((org) => (
               <li key={org.name} className="grid grid-cols-[minmax(0,14rem)_1fr] items-center gap-3 text-sm sm:grid-cols-[minmax(0,18rem)_1fr]">
@@ -117,7 +117,7 @@ export default function IndustryTiesOverview() {
                   <span className="block text-xs text-gray-500">{typeName(org.type)} · {org.family_name}</span>
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="h-3 rounded-sm" style={{ width: `${((org.studies ?? 0) / maxOrg) * 100}%`, backgroundColor: CATEGORY_COLORS[org.type] }} />
+                  <span className="h-3 rounded-xs" style={{ width: `${((org.studies ?? 0) / maxOrg) * 100}%`, backgroundColor: CATEGORY_COLORS[org.type] }} />
                   <span className="font-mono text-xs text-gray-700">{fmt(org.studies ?? 0)}</span>
                 </span>
               </li>

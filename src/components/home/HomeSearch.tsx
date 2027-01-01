@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
+import { PRIMARY_BUTTON } from '@/constants/buttons';
 
 const SCOPES = [
   { value: '/chemicals', label: 'Chemicals', placeholder: 'Search a chemical, e.g. PFOA, bisphenol A, glyphosate' },
@@ -60,7 +61,7 @@ export default function HomeSearch() {
         />
         <button
           type="submit"
-          className="flex items-center gap-2 font-semibold text-white bg-ink rounded px-7 min-h-[52px] hover:bg-blue-700"
+          className={`${PRIMARY_BUTTON} min-h-[52px] px-7`}
         >
           <Search size={18} aria-hidden="true" />
           Search
