@@ -277,7 +277,8 @@ const MAP_BINS: { from: number; to: number; color: string }[] = [
   { from: 14, to: 17, color: CORPORATE },
   { from: 17, to: Infinity, color: '#8E3A28' },
 ];
-const MAP_NO_DATA = '#E2DED6';
+// A cool, neutral gray, so "too few studies" never reads as a pale shade of the warm scale.
+const MAP_NO_DATA = '#C5CBD3';
 const binColor = (share: number) => (MAP_BINS.find((b) => share >= b.from && share < b.to) ?? MAP_BINS[0]).color;
 const binLabel = (b: { from: number; to: number }) => (b.to === Infinity ? `${b.from}% or more` : b.from === 0 ? `under ${b.to}%` : `${b.from}–${b.to}%`);
 const BAR_COUNTRIES = 24;
@@ -367,7 +368,7 @@ function CountryTies({ ties }: { ties: NonNullable<FundingInsightsResponse['coun
       <TieLegend />
       <TieBars rows={bars} average={average} labelWidth={200} ariaLabel="Share of each country's studies with an industry funder or industry-affiliated author" />
       <p className="mt-2 text-xs text-gray-600">
-        Countries come from author affiliations; {Math.round(unknownShare)}% of studies have no recognisable country (mostly older papers
+        Countries come from author affiliations; {Math.round(unknownShare)}% of studies have no recognizable country (mostly older papers
         that list all affiliations as one block) and are left out.
         {missing.length > 0 && ` Too small to show on the map: ${missing.join(', ')}.`}
       </p>
@@ -385,7 +386,7 @@ function FunderHeatmap({ funders, classNames }: { funders: FundingInsightsFunder
       intro={
         <>
           The {funders.length} industry funders with the most studies. Each cell is the share of that funder&apos;s studies that
-          mention the chemical class. The number after a name is its studies; an amber dot before a name marks an industry-backed nonprofit.
+          mention the chemical class. The Studies column gives each funder&apos;s number of studies; an amber dot before a name marks an industry-backed nonprofit.
         </>
       }
     >
@@ -393,7 +394,8 @@ function FunderHeatmap({ funders, classNames }: { funders: FundingInsightsFunder
         <table className="w-full min-w-[1000px] border-separate border-spacing-0.5">
           <thead>
             <tr>
-              <th scope="col" className="w-[260px] pb-2 text-left align-bottom text-xs font-semibold text-gray-600">Funder (studies)</th>
+              <th scope="col" className="w-[230px] pb-2 text-left align-bottom text-xs font-semibold text-gray-600">Funder</th>
+              <th scope="col" className="w-[52px] pb-2 pr-2 text-right align-bottom text-xs font-semibold text-gray-600">Studies</th>
               {classNames.map((c) => (
                 <th key={c} scope="col" className="px-0.5 pb-2 text-center align-bottom text-[11px] font-semibold leading-tight text-gray-600">{shortClass(c)}</th>
               ))}
@@ -408,9 +410,9 @@ function FunderHeatmap({ funders, classNames }: { funders: FundingInsightsFunder
                       <span className="sr-only">Industry-backed nonprofit:</span>
                     </span>
                   )}
-                  <Link href={funderHref(f.name)} className="hover:underline">{f.name}</Link>{' '}
-                  <span className="whitespace-nowrap font-mono text-xs font-normal text-gray-600">{f.studies}</span>
+                  <Link href={funderHref(f.name)} className="hover:underline">{f.name}</Link>
                 </th>
+                <td className="py-0.5 pr-2 text-right align-middle font-mono text-xs text-gray-600">{f.studies}</td>
                 {classNames.map((c) => {
                   const count = f.classes[c] ?? 0;
                   const share = pct(count, f.studies);
@@ -418,7 +420,7 @@ function FunderHeatmap({ funders, classNames }: { funders: FundingInsightsFunder
                   return (
                     <td key={c} className="p-0">
                       <div
-                        className="flex h-8 items-center justify-center rounded-[3px] font-mono text-xs"
+                        className="flex h-8 items-center justify-center rounded-xs font-mono text-xs"
                         style={{
                           backgroundColor: count ? `rgba(200, 85, 61, ${Math.max(0.12, alpha).toFixed(2)})` : '#F6F4EF',
                           color: alpha > 0.55 ? '#FFFFFF' : INK,

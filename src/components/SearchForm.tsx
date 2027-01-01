@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Search, Lightbulb } from 'lucide-react';
 import ErrorMessage from './ErrorMessage';
+import { PRIMARY_BUTTON } from '@/constants/buttons';
 
 interface SearchFormProps {
   onSearch: (searchTerm: string) => void;
@@ -70,9 +71,9 @@ export default function SearchForm({
         <button
           type="submit"
           disabled={isLoading || !searchTerm.trim()}
-          className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2 font-medium"
+          className={`${PRIMARY_BUTTON} py-3`}
         >
-          <Search size={20} />
+          <Search size={18} aria-hidden="true" />
           Search
         </button>
       </form>

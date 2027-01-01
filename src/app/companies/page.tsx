@@ -264,7 +264,7 @@ export default function CompaniesPage() {
               linkFor={linkForView(view)}
               highlightTies={filters.industry === 'highlight'}
               rankedTitle={`${noun.charAt(0).toUpperCase()}${noun.slice(1)} in studies funded by ${displayName(funderName)}`}
-              rankedNote={`Each bar counts the studies that acknowledge ${displayName(funderName)} and name it.${filters.industry === 'highlight' ? ' Warm colours are studies with an industry funder or an industry-affiliated author.' : ''} The detailed graph shows all years and ignores the filters.`}
+              rankedNote={`Each bar counts the studies that acknowledge ${displayName(funderName)} and name it.${filters.industry === 'highlight' ? ' Warm colors are studies with an industry funder or an industry-affiliated author.' : ''} The detailed graph shows all years and ignores the filters.`}
             />
           </div>
         )}

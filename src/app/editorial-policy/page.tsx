@@ -27,7 +27,7 @@ export default function EditorialPolicyPage() {
             The funder&apos;s own internal documents, as released in litigation or held in public archives such as the
             UCSF Industry Documents Library.
           </li>
-          <li>Peer-reviewed research that analyses those documents or events.</li>
+          <li>Peer-reviewed research that analyzes those documents or events.</li>
         </ol>
         <p className="mt-2">
           News reporting can add context but is never the only source for an entry. Material from advocacy groups is
@@ -41,7 +41,7 @@ export default function EditorialPolicyPage() {
             &ldquo;lied&rdquo; are used only when quoting a court or agency, with attribution.
           </li>
           <li>A settlement is described as a settlement. If the funder did not admit wrongdoing, the entry says so.</li>
-          <li>Allegations that were never decided are labelled as allegations. Pending lawsuits are left out until a court rules.</li>
+          <li>Allegations that were never decided are labeled as allegations. Pending lawsuits are left out until a court rules.</li>
           <li>Facts that cut the other way, such as an appeal won or a finding reversed, are included.</li>
           <li>
             Conduct by a predecessor or acquired company is named as such, for example &ldquo;Texaco, acquired by

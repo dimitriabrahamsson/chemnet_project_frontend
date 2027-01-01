@@ -7,6 +7,7 @@ import FunderProfile from '@/components/FunderProfile';
 import { fundingApi, CompanyDetailsResponse, FunderFamily, FunderFamilyMember } from '../services/api';
 import { formatCategoryDisplayName, getCategoryColor, getCategoryTextColor } from '@/constants/categories';
 import { debugError } from '@/utils/logger';
+import { PRIMARY_BUTTON } from '@/constants/buttons';
 
 /*
  * The periodic table of funders.
@@ -14,7 +15,7 @@ import { debugError } from '@/utils/logger';
  * Each column is a family of similar funders (oil and gas companies,
  * environment agencies, ...), ranked top to bottom by studies funded, laid out
  * in the shape of the periodic table: tall columns 1, 2 and 13-18, short
- * columns 3-12, and two long series rows underneath. A family's colour comes
+ * columns 3-12, and two long series rows underneath. A family's color comes
  * from its funder type; its shade tells it apart from the type's other families.
  */
 
@@ -46,7 +47,7 @@ const luminance = (hex: string) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
-/** Shade i of n for a funder type: from darker to lighter than its colour. */
+/** Shade i of n for a funder type: from darker to lighter than its color. */
 const familyShade = (type: string, index: number, count: number) => {
   const base = getCategoryColor(type);
   if (count <= 1) return base;
@@ -54,8 +55,14 @@ const familyShade = (type: string, index: number, count: number) => {
   return t < 0 ? mix(base, '#0B1426', -t) : mix(base, '#FFFFFF', t);
 };
 
-/** Ink or white, whichever reads at 4.5:1 or better on the background. */
-const textOn = (background: string) => (1.05 / (luminance(background) + 0.05) >= 4.5 ? '#FFFFFF' : '#14213D');
+/** Ink or white, whichever contrasts more with the background. */
+const INK_LUMINANCE = luminance('#14213D');
+const textOn = (background: string) => {
+  const bg = luminance(background);
+  const onWhite = 1.05 / (bg + 0.05);
+  const onInk = (bg + 0.05) / (INK_LUMINANCE + 0.05);
+  return onWhite >= onInk ? '#FFFFFF' : '#14213D';
+};
 
 type ShadedFamily = FunderFamily & { color: string; text: string };
 
@@ -68,7 +75,13 @@ interface TileProps {
 }
 
 const Tile = ({ member, family, onOpen, className = '', style }: TileProps) => {
-  const symbolSize = member.symbol.length <= 3 ? 'text-[30px]' : member.symbol.length === 4 ? 'text-[24px]' : 'text-[19px]';
+  // Long names stay in full: a smaller symbol and tighter type make room.
+  const longName = member.name.length > 55;
+  const veryLongName = member.name.length > 85;
+  const symbolSize = longName
+    ? (member.symbol.length <= 3 ? 'text-[22px]' : 'text-[18px]')
+    : member.symbol.length <= 3 ? 'text-[30px]' : member.symbol.length === 4 ? 'text-[24px]' : 'text-[19px]';
+  const nameSize = veryLongName ? 'text-[9px] leading-[1.15]' : longName ? 'text-[9.75px] leading-[1.18]' : 'text-[10.5px] leading-tight';
   return (
     <button
       type="button"
@@ -77,12 +90,12 @@ const Tile = ({ member, family, onOpen, className = '', style }: TileProps) => {
       className={`flex flex-col gap-0.5 rounded text-left p-2 min-h-[150px] transition-shadow hover:shadow-lg hover:outline hover:outline-2 hover:outline-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${className}`}
       style={{ backgroundColor: family.color, color: family.text, ...style }}
     >
-      <span className="flex justify-between w-full font-mono text-[11px] font-medium opacity-90">
+      <span className="flex justify-between w-full font-mono text-[11px] font-semibold">
         <span aria-label={`Rank ${member.rank}`}>{member.rank}</span>
         <span>{member.studies.toLocaleString()}</span>
       </span>
       <span className={`font-display font-bold leading-none ${symbolSize}`} aria-hidden="true">{member.symbol}</span>
-      <span className="text-[10.5px] leading-tight [overflow-wrap:break-word] hyphens-auto">{member.name}</span>
+      <span className={`${nameSize} font-medium [overflow-wrap:break-word] hyphens-auto`}>{member.name}</span>
     </button>
   );
 };
@@ -248,7 +261,7 @@ const FundingTable: React.FC<{ className?: string }> = ({ className = '' }) => {
     <div className="flex flex-col gap-3">
       <p className="text-sm leading-relaxed text-gray-600 max-w-xl">
         Each column is a family of similar funders, ranked top to bottom by the number of studies they funded.
-        Colours mark the funder type; shades tell its families apart. Click a tile for the funder, or a column
+        Colors mark the funder type; shades tell its families apart. Click a tile for the funder, or a column
         heading for every funder in that family.
       </p>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5">
@@ -412,7 +425,8 @@ const FundingTable: React.FC<{ className?: string }> = ({ className = '' }) => {
               className="flex-1 bg-transparent outline-none text-ink"
             />
           </div>
-          <button type="submit" disabled={!query.trim()} className="min-h-[48px] px-5 rounded-md bg-ink text-white font-semibold disabled:opacity-50">
+          <button type="submit" disabled={!query.trim()} className={`${PRIMARY_BUTTON} min-h-[48px]`}>
+            <Search size={18} aria-hidden="true" />
             Search
           </button>
         </div>

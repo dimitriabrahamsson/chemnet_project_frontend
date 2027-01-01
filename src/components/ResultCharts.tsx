@@ -207,7 +207,7 @@ function RankedChart({
           <Stat value={items.length.toLocaleString()} label={`distinct ${itemNoun}`} />
           <Stat
             value={pct(totals.byCategory.Government?.count || 0)}
-            label="of funding acknowledgements are from government"
+            label="of funding acknowledgments are from government"
           />
           <Stat
             value={pct(industryCount)}
@@ -225,12 +225,12 @@ function RankedChart({
             <span className="text-right text-gray-800 break-words leading-snug">
               <ItemName item={item} linkFor={linkFor} />
             </span>
-            <span className="h-4 bg-gray-100 rounded-sm overflow-hidden">
+            <span className="h-4 bg-gray-100 rounded-xs overflow-hidden">
               {highlightTies && item.ties ? (
                 <TieBar item={item} width={Math.max(1.5, (item.count / max) * 100)} />
               ) : (
                 <span
-                  className="block h-full rounded-sm"
+                  className="block h-full rounded-xs"
                   style={{
                     width: `${Math.max(1.5, (item.count / max) * 100)}%`,
                     background: item.category ? getCategoryColor(item.category) : DEFAULT_COLOR,
@@ -269,7 +269,7 @@ function TieBar({ item, width }: { item: ConnectionItem; width: number }) {
   const tied = ties.both + ties.funded + ties.authored;
   return (
     <span
-      className="flex h-full overflow-hidden rounded-sm"
+      className="flex h-full overflow-hidden rounded-xs"
       style={{ width: `${width}%` }}
       title={`${tied} of ${item.count} ${item.count === 1 ? 'study' : 'studies'} with an industry tie`}
     >
@@ -541,7 +541,7 @@ function TidyNetwork({
       <div>
         <h3 className="text-lg font-semibold text-gray-900">Network of the top {itemNoun}</h3>
         <p className="text-sm text-gray-600">
-          Node size and line width show the number of studies. Smaller {itemNoun} are grouped into one grey node.
+          Node size and line width show the number of studies. Smaller {itemNoun} are grouped into one gray node.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">

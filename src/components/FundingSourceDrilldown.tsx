@@ -141,7 +141,8 @@ export default function FundingSourceDrilldown() {
               categories
                 .map((row) => ({ ...row, color: getCategoryColor(row.name), value: perStudy[row.name] ?? 0 }))
                 .filter((row) => row.value > 0)
-                .sort((a, b) => b.value - a.value),
+                // The five funder types first, then funders not classified yet.
+                .sort((a, b) => Number(a.name === 'Unknown') - Number(b.name === 'Unknown') || b.value - a.value),
             );
             setTotalStudies(json.studiesWithFunding);
             setStudiesWithoutFunding(json.studiesWithoutFunding ?? null);
@@ -290,8 +291,9 @@ export default function FundingSourceDrilldown() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Navigation />
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:py-10">
-        <header className="mb-8 max-w-3xl">
+      {/* Same breathing room as the homepage hero. */}
+      <div className="mx-auto max-w-7xl px-4 pt-16 pb-10 sm:pt-22">
+        <header className="mb-14 max-w-3xl">
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-accent">Data charts</p>
           <h1 className="font-display text-4xl leading-tight text-ink sm:text-5xl">Who pays for chemistry research?</h1>
           <p className="mt-3 text-lg leading-relaxed text-gray-600">
@@ -330,7 +332,7 @@ export default function FundingSourceDrilldown() {
               <p className="mb-5 mt-2 max-w-3xl text-sm leading-relaxed text-gray-600">
                 <span className="font-mono">{categoryTotal.toLocaleString()}</span> studies name a funder of this type.{' '}
                 {showPie
-                  ? 'Each slice is one funder’s share of this type’s funder listings; the grey slice groups all the rest.'
+                  ? 'Each slice is one funder’s share of this type’s funder listings; the gray slice groups all the rest.'
                   : 'Each bar counts the studies that list that funder.'}{' '}
                 Choose a funder to see its studies.
               </p>
@@ -363,7 +365,9 @@ export default function FundingSourceDrilldown() {
               </h2>
               <p className="mb-5 mt-2 max-w-3xl text-sm leading-relaxed text-gray-600">
                 Each bar counts the studies with at least one funder of that type. Many studies have funders of more than one type,
-                so the shares add up to more than 100%. Choose a type to see its biggest funders.
+                so the shares add up to more than 100%. The first five bars are the five funder types; the gray bar after them
+                counts studies with a funder we have not classified yet, which is not a sixth type. Choose a type to see its
+                biggest funders.
               </p>
             </>
           )}

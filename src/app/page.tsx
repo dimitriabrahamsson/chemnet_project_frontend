@@ -82,8 +82,8 @@ export default function Home() {
         <div className="flex-[1_1_420px] min-w-0">
           <h2 className="text-[32px] mb-4">How funders are classified</h2>
           <p className="text-base leading-relaxed text-ink-soft">
-            Each funder named in a paper&apos;s acknowledgements is assigned one of five types. Warm colours mark money
-            that comes from industry; cool colours mark public and academic sources. The classification is still being
+            Each funder named in a paper&apos;s acknowledgments is assigned one of five types. Warm colors mark money
+            that comes from industry; cool colors mark public and academic sources. The classification is still being
             refined, so some funders may be misclassified.
           </p>
         </div>
@@ -127,7 +127,7 @@ export default function Home() {
               <h3 className="text-lg font-bold mb-2">Industry-affiliated authors</h3>
               <p className="text-[15px] leading-relaxed text-ink-soft">
                 Industry ties are not only funding. Every search also shows how many studies have an author who lists a
-                company or industry-backed organisation as an affiliation, with or without industry funding.{' '}
+                company or industry-backed organization as an affiliation, with or without industry funding.{' '}
                 <Link href="/methods/industry-affiliations" className="text-accent underline underline-offset-2">How we identify them</Link>.
               </p>
             </div>

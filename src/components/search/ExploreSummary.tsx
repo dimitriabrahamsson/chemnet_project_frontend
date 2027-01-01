@@ -60,7 +60,7 @@ export default function ExploreSummary({ data, isLoading }: { data: ExploreRespo
         )}
       </p>
       {ties && studies > 0 && (
-        <div className="flex h-2 w-full max-w-xl overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
+        <div className="flex h-2 w-full max-w-xl overflow-hidden rounded-xs bg-gray-100" aria-hidden="true">
           {INDUSTRY_GROUPS.map((group) =>
             ties[group.key] > 0 ? (
               <span key={group.key} style={{ width: `${(ties[group.key] / studies) * 100}%`, background: group.color }} title={`${group.label}: ${ties[group.key]}`} />

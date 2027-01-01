@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { exploreApi, type ExploreKind, type SearchSuggestion } from '@/services/api';
 import { getCategoryColor } from '@/constants/categories';
+import { PRIMARY_BUTTON } from '@/constants/buttons';
 
 interface SearchBoxProps {
   kind: ExploreKind;
@@ -112,8 +113,9 @@ export default function SearchBox({ kind, value, onValueChange, onSearch, placeh
         <button
           type="submit"
           disabled={isLoading || !value.trim()}
-          className="h-12 shrink-0 rounded-lg bg-ink px-6 font-semibold text-white hover:bg-ink/90 disabled:cursor-not-allowed disabled:bg-gray-400"
+          className={`${PRIMARY_BUTTON} h-12`}
         >
+          <Search size={18} aria-hidden="true" />
           Search
         </button>
       </div>

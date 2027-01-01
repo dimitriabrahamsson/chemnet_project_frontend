@@ -250,7 +250,7 @@ export default function UniversitiesPage() {
               linkFor={linkForView(view)}
               highlightTies={filters.industry === 'highlight'}
               rankedTitle={view === 'funders' ? `Who funds studies from ${displayName(shownName)}` : `${noun.charAt(0).toUpperCase()}${noun.slice(1)} in studies from ${displayName(shownName)}`}
-              rankedNote={`Each bar counts the studies with an author at ${displayName(shownName)} that name it.${filters.industry === 'highlight' ? ' Warm colours are studies with an industry funder or an industry-affiliated author.' : ''}${hasGraph ? ' The detailed graph shows all years and ignores the filters.' : ' The detailed graph is drawn for funding sources and chemicals only.'}`}
+              rankedNote={`Each bar counts the studies with an author at ${displayName(shownName)} that name it.${filters.industry === 'highlight' ? ' Warm colors are studies with an industry funder or an industry-affiliated author.' : ''}${hasGraph ? ' The detailed graph shows all years and ignores the filters.' : ' The detailed graph is drawn for funding sources and chemicals only.'}`}
             />
           </div>
         )}

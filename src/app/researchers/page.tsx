@@ -269,7 +269,7 @@ export default function ResearchersPage() {
               linkFor={linkForView(view)}
               highlightTies={filters.industry === 'highlight'}
               rankedTitle={view === 'funders' ? `Who funds the studies of ${displayName(shownName)}` : `${noun.charAt(0).toUpperCase()}${noun.slice(1)} in studies by ${displayName(shownName)}`}
-              rankedNote={`Each bar counts the studies by ${displayName(shownName)} that name it.${filters.industry === 'highlight' ? ' Warm colours are studies with an industry funder or an industry-affiliated author.' : ''}${hasGraph ? ' The detailed graph shows all years and ignores the filters.' : ' The detailed graph is drawn for funding sources and co-authors only.'}`}
+              rankedNote={`Each bar counts the studies by ${displayName(shownName)} that name it.${filters.industry === 'highlight' ? ' Warm colors are studies with an industry funder or an industry-affiliated author.' : ''}${hasGraph ? ' The detailed graph shows all years and ignores the filters.' : ' The detailed graph is drawn for funding sources and co-authors only.'}`}
             />
           </div>
         )}

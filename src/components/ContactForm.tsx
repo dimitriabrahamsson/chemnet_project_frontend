@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import ErrorMessage from './ErrorMessage';
+import { PRIMARY_BUTTON } from '@/constants/buttons';
 
 // Web3Forms delivers submissions by email to the address the key was created for,
 // so that address never appears in the page. The key is safe to expose publicly.
@@ -98,7 +99,7 @@ export default function ContactForm() {
       <button
         type="submit"
         disabled={status === 'sending'}
-        className="w-full bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white font-semibold py-3 rounded-lg transition-colors"
+        className={`${PRIMARY_BUTTON} w-full py-3`}
       >
         {status === 'sending' ? 'Sending...' : 'Send Message'}
       </button>

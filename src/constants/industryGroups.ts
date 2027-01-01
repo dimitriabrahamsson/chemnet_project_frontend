@@ -3,8 +3,8 @@ import type { IndustryGroup } from '@/services/api';
 /**
  * The four ways a study can be tied to industry. Industry funding keeps the
  * corporate brick red; industry authorship is a lighter shade of the same
- * hue, and both together the darkest, so the warm colours always mean
- * industry and the grey means no tie found.
+ * hue, and both together the darkest, so the warm colors always mean
+ * industry and the gray means no tie found.
  */
 export const INDUSTRY_GROUPS: Array<{ key: IndustryGroup; label: string; short: string; color: string }> = [
   { key: 'both', label: 'Industry funder and industry-affiliated author', short: 'Both', color: '#7A2E22' },

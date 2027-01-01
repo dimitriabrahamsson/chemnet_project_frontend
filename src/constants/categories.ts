@@ -1,7 +1,7 @@
 /**
- * Funder type colours. Public and academic money is cool (blue, purple, teal);
+ * Funder type colors. Public and academic money is cool (blue, purple, teal);
  * industry money is warm (brick red for corporate funders, amber for
- * industry-backed nonprofits). Unrecognised funders are grey.
+ * industry-backed nonprofits). Unrecognized funders are gray.
  */
 export const CATEGORY_COLORS: Record<string, string> = {
   Government: '#2F5D8C',
@@ -12,7 +12,7 @@ export const CATEGORY_COLORS: Record<string, string> = {
   Unknown: '#A0A4AB',
 };
 
-/** Text colour that stays readable on top of each category colour. */
+/** Text color that stays readable on top of each category color. */
 export const CATEGORY_TEXT_COLORS: Record<string, string> = {
   Government: '#FFFFFF',
   University: '#FFFFFF',

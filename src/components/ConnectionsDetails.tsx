@@ -60,7 +60,7 @@ export function splitAffiliations(value: string): string[] {
     });
 }
 
-/** Funder or affiliation type, shown as a small chip with the type's colour. */
+/** Funder or affiliation type, shown as a small chip with the type's color. */
 function CategoryChip({ category }: { category: string }) {
   const color = CATEGORY_COLORS[category] || CATEGORY_COLORS.Unknown;
   return (
