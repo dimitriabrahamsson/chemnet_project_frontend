@@ -91,7 +91,7 @@ function IndustryShare({ totals, years }: { totals: NonNullable<FundingInsightsR
   return (
     <Card
       kicker="Industry share"
-      title={`About ${Math.round(share)} in every 100 funded studies name an industry funder`}
+      title={`About ${Math.round(share)} in every 100 studies that list a funder name an industry funder`}
       intro={
         <>
           Each square is 1% of the {fmt(totals.funded)} studies that list a funder. {fmt(totals.industry)} studies name a
@@ -317,8 +317,13 @@ function CountryTies({ ties }: { ties: NonNullable<FundingInsightsResponse['coun
   const average = pct(ties.totals.withCountryTied ?? 0, ties.totals.withCountry ?? 0);
   const ranked = [...rows].sort((a, b) => b.share - a.share);
   const bars = [...rows].sort((a, b) => b.studies - a.studies).slice(0, BAR_COUNTRIES).sort((a, b) => b.share - a.share);
-  const highest = ranked.slice(0, 3);
-  const lowest = ranked[ranked.length - 1];
+  // The text describes the countries in the bars; smaller countries get their own sentence.
+  const barRanked = [...bars];
+  const highest = barRanked.slice(0, 3);
+  const lowest = barRanked[barRanked.length - 1];
+  const barNames = new Set(bars.map((r) => r.name));
+  const smallerTop = ranked.filter((r) => !barNames.has(r.name)).slice(0, 2).filter((r) => r.share > (highest[0]?.share ?? 0));
+  const listNames = (list: TieRow[]) => list.map((r) => `${r.name} (${r.share.toFixed(1)}%)`).join(', ').replace(/, ([^,]*)$/, ' and $1');
   const missing = shapes ? rows.filter((r) => !shapes.countries.some((s) => s.name === r.name)).map((r) => r.name) : [];
   const unknownShare = pct((ties.totals.studies ?? 0) - (ties.totals.withCountry ?? 0), ties.totals.studies ?? 0);
   if (!rows.length) return null;
@@ -329,9 +334,10 @@ function CountryTies({ ties }: { ties: NonNullable<FundingInsightsResponse['coun
       intro={
         <>
           The share of each country&apos;s studies with an industry funder or an industry-affiliated author. A study counts for every
-          country among its authors&apos; affiliations. {highest.map((r) => `${r.name} (${r.share.toFixed(1)}%)`).join(', ').replace(/, ([^,]*)$/, ' and $1')}{' '}
-          {highest.length > 1 ? 'are' : 'is'} highest; {lowest.name} is lowest ({lowest.share.toFixed(1)}%). The average across studies with a known country is{' '}
-          {average.toFixed(1)}%.
+          country among its authors&apos; affiliations. Among the {bars.length} countries with the most studies, {listNames(highest)}{' '}
+          {highest.length > 1 ? 'are' : 'is'} highest and {lowest.name} is lowest ({lowest.share.toFixed(1)}%).
+          {smallerTop.length > 0 && ` Among countries with fewer studies, ${listNames(smallerTop)} ${smallerTop.length > 1 ? 'are' : 'is'} higher still.`}{' '}
+          The average across studies with a known country is {average.toFixed(1)}%.
         </>
       }
     >

@@ -113,7 +113,7 @@ const FamilyHeading = ({ family, onOpen, className = '', style }: { family: Shad
   </button>
 );
 
-const FundingTable: React.FC<{ className?: string }> = ({ className = '' }) => {
+const FundingTable: React.FC<{ className?: string; /** Wraps the "Look up any funder" box, e.g. to keep it in the page column. */ searchClassName?: string }> = ({ className = '', searchClassName = '' }) => {
   const router = useRouter();
   const [families, setFamilies] = useState<FunderFamily[]>([]);
   const [totalFunders, setTotalFunders] = useState(0);
@@ -259,14 +259,14 @@ const FundingTable: React.FC<{ className?: string }> = ({ className = '' }) => {
 
   const legend = (
     <div className="flex flex-col gap-3">
-      <p className="text-sm leading-relaxed text-gray-600 max-w-xl">
+      <p className="text-base leading-relaxed text-gray-700 max-w-xl">
         Each column is a family of similar funders, ranked top to bottom by the number of studies they funded.
         Colors mark the funder type; shades tell its families apart. Click a tile for the funder, or a column
         heading for every funder in that family.
       </p>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5">
         {legendTypes.map(({ type, shades }) => (
-          <li key={type} className="flex items-center gap-2 text-sm text-ink">
+          <li key={type} className="flex items-center gap-2 text-[15px] text-ink">
             <span className="flex gap-0.5" aria-hidden="true">
               {shades.map((family) => (
                 <span key={family.id} className="w-3.5 h-3.5 rounded-sm" style={{ backgroundColor: family.color }} title={family.name}></span>
@@ -281,7 +281,7 @@ const FundingTable: React.FC<{ className?: string }> = ({ className = '' }) => {
   );
 
   const key = (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs text-ink">
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm text-ink">
       <dt className="font-semibold">Top left</dt><dd>rank among all {totalFunders.toLocaleString()} funders (1 = most studies)</dd>
       <dt className="font-semibold">Top right</dt><dd>studies funded</dd>
       <dt className="font-semibold">Symbol</dt><dd>short name made for this table</dd>
@@ -338,7 +338,7 @@ const FundingTable: React.FC<{ className?: string }> = ({ className = '' }) => {
           >
             <div className="flex gap-8 items-start pr-4" style={{ gridColumn: '3 / 13', gridRow: '1 / 4' }}>
               <div className="flex-1">{legend}</div>
-              <div className="w-64 shrink-0 pt-1">{key}</div>
+              <div className="w-80 shrink-0 pt-1">{key}</div>
             </div>
             {groups.map((family) => {
               const rows = groupRows(family.position);
@@ -408,6 +408,7 @@ const FundingTable: React.FC<{ className?: string }> = ({ className = '' }) => {
       </div>
 
       {/* Look up any funder. */}
+      <div className={searchClassName}>
       <form onSubmit={submitSearch} className="mt-10 max-w-2xl">
         <label htmlFor="funder-lookup" className="block font-display text-2xl font-bold text-ink mb-2">Look up any funder</label>
         <p className="text-sm text-gray-600 mb-3">
@@ -431,6 +432,7 @@ const FundingTable: React.FC<{ className?: string }> = ({ className = '' }) => {
           </button>
         </div>
       </form>
+      </div>
 
       {/* Whole family */}
       {openFamily && (

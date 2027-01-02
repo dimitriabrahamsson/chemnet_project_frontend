@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { FlaskConical, Landmark, Users, UserCheck } from 'lucide-react';
 import Navigation from '@/components/Navigation';
+import PageHeader from '@/components/layout/PageHeader';
 import NetworkViewer from '@/components/NetworkViewer';
 import IndustryTies from '@/components/IndustryTies';
 import StudyList from '@/components/StudyList';
@@ -142,12 +143,7 @@ export default function ResearchersPage() {
     <div className="min-h-screen bg-gray-50">
       <Navigation />
       <div className="max-w-6xl mx-auto px-4 py-8">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl sm:text-5xl font-bold text-ink mb-3">Researchers</h1>
-          <p className="text-lg text-gray-600">
-            Who funds a researcher&apos;s studies, who they write with, and what they study
-          </p>
-        </div>
+        <PageHeader kicker="Researchers" title="Who funds a researcher’s work" lede="Search an author to see who funds their studies, who they write with, what they study and any industry ties." />
 
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 sm:p-6 mb-8 space-y-5">
           <SearchBox
@@ -240,29 +236,34 @@ export default function ResearchersPage() {
             </button>
           </div>
         )}
+        {searchResults?.success && searchResults.profile && !combine && (
+          <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
+            <ResearcherSummary match={searchResults.profile} />
+            {searchResults.matches && searchResults.matches.length > 1 && (
+              <button
+                type="button"
+                onClick={() => runSearch({ researcher: shownName })}
+                className="mt-2 text-sm text-blue-700 hover:underline"
+              >
+                {searchResults.matches.length - 1} other {searchResults.matches.length === 2 ? 'researcher shares' : 'researchers share'} this name
+              </button>
+            )}
+          </div>
+        )}
+        {searchResults?.success && searchResults.researcher && (
+          <IndustryTies kind="researcher" name={searchResults.researcher} person={shownPerson} />
+        )}
         {searchResults && searchResults.success && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
-            {searchResults.profile && !combine && (
-              <div className="mb-6 pb-4 border-b border-gray-200">
-                <ResearcherSummary match={searchResults.profile} />
-                {searchResults.matches && searchResults.matches.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => runSearch({ researcher: shownName })}
-                    className="mt-2 text-sm text-blue-700 hover:underline"
-                  >
-                    {searchResults.matches.length - 1} other {searchResults.matches.length === 2 ? 'researcher shares' : 'researchers share'} this name
-                  </button>
-                )}
-              </div>
-            )}
             <NetworkViewer
               iframeUrl={hasGraph ? searchResults.iframe_url : undefined}
               graphHtml={hasGraph ? searchResults.graph_html : undefined}
               connections={searchResults.connections}
               isGraphLoading={hasGraph && isLoading}
-              title={`${displayName(shownName)}${combine ? ' (all researchers with this name)' : ''}`}
+              title={searchResults.profile && !combine ? undefined : `${displayName(shownName)}${combine ? ' (all researchers with this name)' : ''}`}
+              kicker={searchResults.profile && !combine ? 'Funders, co-authors and chemicals' : undefined}
               summary={<ExploreSummary data={explore.data} isLoading={explore.isLoading} />}
+              totalItems={explore.data?.success ? explore.data.total_items : undefined}
               chartItems={exploreItemsToConnections(explore.data?.success ? explore.data.items : [])}
               centerLabel={shownName}
               itemNoun={noun}
@@ -274,9 +275,6 @@ export default function ResearchersPage() {
           </div>
         )}
 
-        {searchResults?.success && searchResults.researcher && (
-          <IndustryTies kind="researcher" name={searchResults.researcher} person={shownPerson} />
-        )}
         {searchResults?.success && searchResults.researcher && (
           <StudyList kind="researcher" name={searchResults.researcher} person={shownPerson} yearFrom={filters.yearFrom} yearTo={filters.yearTo} industryOnly={filters.industry === 'only'} />
         )}

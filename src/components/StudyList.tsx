@@ -100,16 +100,24 @@ export default function StudyList({
   /** The search's "only studies tied to industry" filter: start on "Any industry tie". */
   industryOnly?: boolean;
 }) {
-  const [ties, setTies] = useState<StudyTieFilter>(industryOnly ? 'any' : 'all');
+  // Open on the studies with an industry tie; fall back to all studies when there are none.
+  const [ties, setTiesState] = useState<StudyTieFilter>('any');
+  const chosen = useRef(false);
+  const setTies = (value: StudyTieFilter) => {
+    chosen.current = true;
+    setTiesState(value);
+  };
   const [sort, setSort] = useState<StudySort>('newest');
   const [data, setData] = useState<StudyListResponse | null>(null);
   const [studies, setStudies] = useState<StudyListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const request = useRef(0);
 
+  // A new search (or the search's industry filter) starts again on "Any industry tie".
   useEffect(() => {
-    setTies(industryOnly ? 'any' : 'all');
-  }, [industryOnly]);
+    chosen.current = false;
+    setTiesState('any');
+  }, [kind, name, inchikey, person, industryOnly]);
 
   const query = { kind, name, inchikey, person, ties, sort, yearFrom, yearTo };
 
@@ -119,6 +127,11 @@ export default function StudyList({
     setLoading(true);
     studyListApi.get({ ...query, offset: 0, limit: PAGE }).then((response) => {
       if (id !== request.current) return;
+      if (ties === 'any' && !chosen.current && !industryOnly && response.counts && response.counts.any === 0) {
+        // Nothing tied to industry: show every study instead of an empty list.
+        setTiesState('all');
+        return;
+      }
       setData(response);
       setStudies(response.studies ?? []);
       setLoading(false);
