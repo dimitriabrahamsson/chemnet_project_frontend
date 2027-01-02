@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import Navigation from '@/components/Navigation';
 import FundingInsights from '@/components/FundingInsights';
 import IndustryTiesOverview from '@/components/IndustryTiesOverview';
-import { buildApiUrl } from '@/services/api';
+import { snapshotOrApi } from '@/services/api';
 import { debugError } from '@/utils/logger';
 import { getCategoryColor } from '@/constants/categories';
 import { JOURNALS, journalNames, journalsLabel, yearRange } from '@/constants/coverage';
@@ -107,28 +107,14 @@ export default function FundingSourceDrilldown() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const primaryUrl = selectedCategory
-        ? buildApiUrl(`/funding-hierarchy/?category=${selectedCategory.toLowerCase()}&top_n=20`)
-        : buildApiUrl('/funding-stats/');
+      // Saved copies first (services/snapshot.ts), so the chart shows at once.
+      const primaryPath = selectedCategory
+        ? `funding-hierarchy/?category=${selectedCategory.toLowerCase()}&top_n=20`
+        : 'funding-stats/';
+      let { ok, json } = await snapshotOrApi<FundingHierarchyResponse>(primaryPath);
 
-      const fallbackUrl = !selectedCategory ? buildApiUrl('/funding-hierarchy/') : null;
-
-      let response = await fetch(primaryUrl);
-      let json: FundingHierarchyResponse | null = null;
-
-      try {
-        json = await response.json() as FundingHierarchyResponse;
-      } catch {
-        json = null;
-      }
-
-      if (!response.ok && (!json || json?.error) && fallbackUrl) {
-        response = await fetch(fallbackUrl);
-        try {
-          json = await response.json() as FundingHierarchyResponse;
-        } catch {
-          json = null;
-        }
+      if (!ok && (!json || json?.error) && !selectedCategory) {
+        ({ ok, json } = await snapshotOrApi<FundingHierarchyResponse>('funding-hierarchy/'));
       }
 
       if (json?.success) {
@@ -187,11 +173,12 @@ export default function FundingSourceDrilldown() {
     setLoadingSourceStudies(true);
     setSourceStudiesError('');
     try {
-      const url = buildApiUrl(`/funding-source-studies/?source=${encodeURIComponent(sourceName)}&limit=200`);
-      const response = await fetch(url);
-      const json = await response.json() as FundingSourceStudiesResponse;
+      const { ok, json } = await snapshotOrApi<FundingSourceStudiesResponse>(
+        `funding-source-studies/?source=${sourceName}&limit=200`,
+        { source: sourceName, limit: 200 },
+      );
 
-      if (!response.ok || !json?.success) {
+      if (!ok || !json?.success) {
         setSourceStudies([]);
         setSourceStudyCount(0);
         setSourceStudiesError(json?.error || 'Failed to load study names for this funding source.');
