@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { debugError } from '@/utils/logger';
+import { fromSnapshot } from '@/services/snapshot';
 
 // Base URL for Django API - use env override for staging/local deployments
 export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || 'https://dabrahamsson.pythonanywhere.com/api').replace(/\/$/, '');
@@ -8,6 +9,28 @@ export const buildApiUrl = (path: string) => {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   return `${API_BASE_URL}${normalizedPath}`;
 };
+
+/**
+ * The saved answer for `path`, else the live API's. `path` is unencoded
+ * (e.g. "funding-source-studies/?source=Dow Chemical&limit=200"); `query`
+ * holds the same parameters for the live request, which encodes them.
+ */
+export async function snapshotOrApi<T>(path: string, query?: Record<string, string | number>): Promise<{ ok: boolean; json: T | null }> {
+  const saved = await fromSnapshot<T>(path);
+  if (saved) return { ok: true, json: saved };
+  const base = path.split('?')[0];
+  const params = query
+    ? new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)])).toString()
+    : path.split('?')[1] ?? '';
+  const response = await fetch(buildApiUrl(`/${base}${params ? `?${params}` : ''}`));
+  let json: T | null = null;
+  try {
+    json = (await response.json()) as T;
+  } catch {
+    json = null;
+  }
+  return { ok: response.ok, json };
+}
 
 // Create axios instance with default config
 const apiClient = axios.create({
@@ -538,6 +561,8 @@ export const fundingApi = {
   // Industry share by year, chemical classes and top industry funders
   getFundingInsights: async (): Promise<FundingInsightsResponse> => {
     try {
+      const saved = await fromSnapshot<FundingInsightsResponse>('funding-insights/');
+      if (saved) return saved;
       const response = await apiClient.get('/funding-insights/');
       return response.data;
     } catch (error) {
@@ -549,6 +574,8 @@ export const fundingApi = {
   // Funders grouped into families, for the periodic table of funders
   getFunderFamilies: async (): Promise<FunderFamiliesResponse> => {
     try {
+      const saved = await fromSnapshot<FunderFamiliesResponse>('funder-families/');
+      if (saved) return saved;
       const response = await apiClient.get('/funder-families/');
       return response.data;
     } catch (error) {
@@ -560,6 +587,8 @@ export const fundingApi = {
   // Every funder in one family
   getFunderFamily: async (familyId: string): Promise<FunderFamilyResponse> => {
     try {
+      const saved = await fromSnapshot<FunderFamilyResponse>(`funder-families/?family=${familyId}`);
+      if (saved) return saved;
       const response = await apiClient.get(`/funder-families/?family=${encodeURIComponent(familyId)}`);
       return response.data;
     } catch (error) {
@@ -608,6 +637,10 @@ export const industryApi = {
         params.set('name', query.name);
         if (query.inchikey) params.set('inchikey', query.inchikey);
         if (query.person !== undefined) params.set('person', String(query.person));
+      }
+      if (!query) {
+        const saved = await fromSnapshot<IndustryTiesResponse>('industry-ties/');
+        if (saved) return saved;
       }
       const suffix = params.toString() ? `?${params.toString()}` : '';
       const response = await apiClient.get(`/industry-ties/${suffix}`);

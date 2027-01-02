@@ -32,7 +32,7 @@ export default function Home() {
       <section className="max-w-6xl mx-auto px-4 sm:px-8 pt-16 sm:pt-22 pb-14 flex flex-wrap gap-x-16 gap-y-10 items-end">
         <div className="flex-[999_1_560px] min-w-0">
           <p className="mb-5 text-[13px] font-semibold tracking-[0.12em] uppercase text-accent">
-            A research database · {JOURNALS.length === 1 ? journalNames() : `${JOURNALS.length} journals`}, {yearRange()}
+            A research database · {JOURNALS.length === 1 ? journalNames() : `${JOURNALS.length} ACS journals`}, {yearRange()}
           </p>
           <h1 className="text-[44px] sm:text-[64px] leading-[1.04] text-ink">
             Who funds the science
@@ -111,8 +111,7 @@ export default function Home() {
               <h3 className="text-lg font-bold mb-2">Data sources</h3>
               <p className="text-[15px] leading-relaxed text-ink-soft">
                 Every research paper published in {journalCoverageText()}:{" "}
-                {formatCount(TOTAL_PAPERS)} papers. All are American Chemical Society journals except
-                Environmental Health Perspectives (NIEHS). Funding information is available mainly from 2014 on. Percentages on
+                {formatCount(TOTAL_PAPERS)} papers, all from American Chemical Society journals. Funding information is available mainly from 2014 on. Percentages on
                 this site cover these journals only. We plan to add more journals.
               </p>
             </div>

@@ -18,7 +18,7 @@ export const JOURNALS: JournalCoverage[] = [
   { name: "ACS Omega", short: "ACS Omega", papers: 26243, firstYear: 2016, lastYear: 2024 },
   { name: "Journal of Agricultural and Food Chemistry", short: "J. Agric. Food Chem.", papers: 16855, firstYear: 2014, lastYear: 2024 },
   { name: "Energy & Fuels", short: "Energy Fuels", papers: 14419, firstYear: 2014, lastYear: 2024 },
-  { name: "Environmental Health Perspectives", short: "EHP", papers: 2798, firstYear: 2014, lastYear: 2024, publisher: "NIEHS" },
+  { name: "Environmental Health Perspectives", short: "EHP", papers: 2798, firstYear: 2014, lastYear: 2024 },
   { name: "Chemical Research in Toxicology", short: "Chem. Res. Toxicol.", papers: 2486, firstYear: 2014, lastYear: 2024 },
   { name: "Environmental Science & Technology Letters", short: "ES&T Letters", papers: 1491, firstYear: 2014, lastYear: 2024 },
   { name: "ACS ES&T Water", short: "ES&T Water", papers: 1405, firstYear: 2021, lastYear: 2024 },
