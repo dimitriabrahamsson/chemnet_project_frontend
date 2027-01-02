@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { Building2, FlaskConical, Globe2, Users } from 'lucide-react';
 import Navigation from '@/components/Navigation';
+import PageHeader from '@/components/layout/PageHeader';
 import NetworkViewer from '@/components/NetworkViewer';
 import { companyApi, handleApiError, CompanySearchResponse, CompanySearchRequest, type ExploreView } from '@/services/api';
 import ErrorMessage from '@/components/ErrorMessage';
@@ -192,12 +193,7 @@ export default function CompaniesPage() {
         onCancel={handleFilterCancel}
       />
       <div className="max-w-6xl mx-auto px-4 py-8">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl sm:text-5xl font-bold text-ink mb-3">Funding sources</h1>
-          <p className="text-lg text-gray-600">
-            What a funder&apos;s studies cover: chemicals, institutions, researchers and countries
-          </p>
-        </div>
+        <PageHeader kicker="Funding sources" title="What a funder pays to study" lede="Search a funder to see the chemicals, institutions, researchers and countries in the studies it funded." />
 
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 sm:p-6 mb-8 space-y-5">
           <SearchBox
@@ -247,6 +243,9 @@ export default function CompaniesPage() {
         {searchResults?.success && searchResults.profile && (
           <FunderProfile profile={searchResults.profile} part="summary" />
         )}
+        {searchResults?.success && searchResults.company && (
+          <IndustryTies kind="funder" name={searchResults.company} />
+        )}
         {/* 2. Charts and graphs */}
         {searchResults && searchResults.success && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
@@ -256,8 +255,10 @@ export default function CompaniesPage() {
               graphHtml={searchResults.graph_html}
               connections={searchResults.connections}
               isGraphLoading={isGraphLoading}
-              title={displayName(funderName)}
+              title={searchResults.profile ? undefined : displayName(funderName)}
+              kicker={searchResults.profile ? 'Chemicals, institutions and researchers' : undefined}
               summary={<ExploreSummary data={explore.data} isLoading={explore.isLoading} />}
+              totalItems={explore.data?.success ? explore.data.total_items : undefined}
               chartItems={chartItems}
               centerLabel={funderName}
               itemNoun={noun}
@@ -276,10 +277,7 @@ export default function CompaniesPage() {
           hasTrackRecordSection(searchResults.classification?.category) && (
             <TrackRecordNotReviewed funder={searchResults.company} />
           )}
-        {searchResults?.success && searchResults.company && (
-          <IndustryTies kind="funder" name={searchResults.company} />
-        )}
-        {searchResults?.success && searchResults.company && (
+                {searchResults?.success && searchResults.company && (
           <StudyList kind="funder" name={searchResults.company} yearFrom={filters.yearFrom} yearTo={filters.yearTo} industryOnly={filters.industry === 'only'} />
         )}
         {searchResults?.success && searchResults.classification && (

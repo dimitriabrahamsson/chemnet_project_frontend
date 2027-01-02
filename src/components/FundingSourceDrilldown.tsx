@@ -302,7 +302,19 @@ export default function FundingSourceDrilldown() {
           </p>
         </header>
 
-        <section className="rounded-lg border border-gray-200 bg-white p-5 sm:p-7" aria-labelledby="funder-types-heading">
+        <div className="mb-14 space-y-6">
+          <IndustryTiesOverview />
+          <FundingInsights />
+        </div>
+
+        <div className="mb-6">
+          <h2 className="font-display text-3xl text-ink">All funders, by type</h2>
+          <p className="mt-2 max-w-3xl text-base text-gray-600">
+            Government, university and foundation funders as well as industry: how many studies name each type, and the biggest
+            funders of each.
+          </p>
+        </div>
+        <section id="funder-types" className="scroll-mt-20 rounded-lg border border-gray-200 bg-white p-5 sm:p-7" aria-labelledby="funder-types-heading">
           {selectedCategory ? (
             <>
               <button
@@ -469,14 +481,6 @@ export default function FundingSourceDrilldown() {
           </section>
         )}
 
-        {!selectedCategory && (
-          <div className="mt-12">
-            <FundingInsights />
-            <div className="mt-8">
-              <IndustryTiesOverview />
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

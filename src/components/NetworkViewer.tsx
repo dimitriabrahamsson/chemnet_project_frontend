@@ -25,6 +25,10 @@ interface NetworkViewerProps {
   rankedNote?: string;
   /** Shown above the chart tabs (e.g. how many studies the filters keep). */
   summary?: React.ReactNode;
+  /** Small teal label above the card, used when a profile above already names what was searched. */
+  kicker?: string;
+  /** How many items the view has in all, when the chart lists only the top ones. */
+  totalItems?: number;
 }
 
 export default function NetworkViewer({
@@ -42,6 +46,8 @@ export default function NetworkViewer({
   rankedTitle,
   rankedNote,
   summary,
+  kicker,
+  totalItems,
 }: NetworkViewerProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const showsGraphDirectly = !chartItems;
@@ -122,8 +128,11 @@ export default function NetworkViewer({
 
   return (
     <div className="w-full space-y-6">
-      {title && (
-        <h2 className="text-2xl font-bold text-gray-800">{title}</h2>
+      {(kicker || title) && (
+        <div>
+          {kicker && <p className="mb-1 text-xs font-semibold uppercase tracking-[0.1em] text-accent">{kicker}</p>}
+          {title && <h2 className="font-display text-2xl text-ink">{title}</h2>}
+        </div>
       )}
       
       {summary}
@@ -139,6 +148,7 @@ export default function NetworkViewer({
           highlightTies={highlightTies}
           rankedTitle={rankedTitle}
           rankedNote={rankedNote}
+          totalItems={totalItems}
         />
       ) : (
         graphView

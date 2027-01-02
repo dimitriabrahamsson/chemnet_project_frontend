@@ -9,7 +9,9 @@ import { ConnectionItem, displayName } from '@/utils/parseConnections';
 import { INDUSTRY_GROUPS } from '@/constants/industryGroups';
 
 const CATEGORY_ORDER = ['Government', 'University', 'Foundation', 'Company', 'Industry Nonprofit', 'Unknown'];
-const DEFAULT_COLOR = '#2F5D8C';
+// Bars for anything that is not a funder (chemicals, institutions, people): a neutral slate,
+// so navy keeps meaning Government.
+const DEFAULT_COLOR = '#6B7789';
 
 type View = 'ranked' | 'flow' | 'network' | 'detailed';
 
@@ -30,9 +32,11 @@ export interface ResultChartsProps {
   /** Replaces the ranked chart's title and note. */
   rankedTitle?: string;
   rankedNote?: string;
+  /** How many items there are in all, when `items` holds only the top ones. */
+  totalItems?: number;
 }
 
-export default function ResultCharts({ items, centerLabel, itemNoun, linkFor, detailedGraph, onDetailedVisibleChange, highlightTies = false, rankedTitle, rankedNote }: ResultChartsProps) {
+export default function ResultCharts({ items, centerLabel, itemNoun, linkFor, detailedGraph, onDetailedVisibleChange, highlightTies = false, rankedTitle, rankedNote, totalItems }: ResultChartsProps) {
   const [view, setView] = useState<View>('ranked');
 
   useEffect(() => {
@@ -82,6 +86,7 @@ export default function ResultCharts({ items, centerLabel, itemNoun, linkFor, de
               highlightTies={highlightTies && items.some((item) => item.ties)}
               title={rankedTitle}
               note={rankedNote}
+              totalItems={totalItems}
             />
           )}
           {view === 'flow' && <FlowChart items={items} centerLabel={centerLabel} itemNoun={itemNoun} />}
@@ -149,6 +154,7 @@ function RankedChart({
   highlightTies = false,
   title,
   note,
+  totalItems,
 }: {
   items: ConnectionItem[];
   centerLabel: string;
@@ -157,8 +163,11 @@ function RankedChart({
   highlightTies?: boolean;
   title?: string;
   note?: string;
+  totalItems?: number;
 }) {
   const [showAll, setShowAll] = useState(false);
+  // The server sends the top items only; count them all where it says how many there are.
+  const allCount = Math.max(totalItems ?? 0, items.length);
   const hasCategories = items.some((item) => item.category);
   const isFunders = hasCategories && itemNoun === 'funders';
   const shown = showAll ? items : items.slice(0, 20);
@@ -204,7 +213,7 @@ function RankedChart({
 
       {isFunders && (
         <div className="grid sm:grid-cols-3 gap-3">
-          <Stat value={items.length.toLocaleString()} label={`distinct ${itemNoun}`} />
+          <Stat value={allCount.toLocaleString()} label={`distinct ${itemNoun}`} />
           <Stat
             value={pct(totals.byCategory.Government?.count || 0)}
             label="of funding acknowledgments are from government"
@@ -247,7 +256,11 @@ function RankedChart({
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {items.length > 20 && (
           <button type="button" onClick={() => setShowAll((value) => !value)} className="font-medium text-blue-600 hover:text-blue-800">
-            {showAll ? 'Show top 20 only' : `Show all ${items.length} ${itemNoun}`}
+            {showAll
+              ? 'Show top 20 only'
+              : allCount > items.length
+                ? `Show the top ${items.length} of ${allCount.toLocaleString()} ${itemNoun}`
+                : `Show all ${items.length} ${itemNoun}`}
           </button>
         )}
         {linkFor && <span className="text-gray-500">Click a name to search for it.</span>}

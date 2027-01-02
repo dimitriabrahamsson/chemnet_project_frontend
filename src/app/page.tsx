@@ -1,18 +1,40 @@
+import fs from "node:fs";
+import path from "node:path";
 import Link from "next/link";
+import { snapshotKey } from "@/services/snapshot";
 import Navigation from "@/components/Navigation";
 import ContactForm from "@/components/ContactForm";
 import HomeSearch from "@/components/home/HomeSearch";
 import { CATEGORY_COLORS, formatCategoryDisplayName } from "@/constants/categories";
-import { JOURNALS, TOTAL_PAPERS, formatCount, journalCoverageText, journalNames, yearRange } from "@/constants/coverage";
+import { JOURNALS, TOTAL_PAPERS, formatCount, journalNames, yearRange } from "@/constants/coverage";
 
-const STATS = [
-  { label: "Papers indexed", value: formatCount(TOTAL_PAPERS) },
-  { label: "Years", value: yearRange(true) },
-  { label: "Funder types", value: "5" },
-  JOURNALS.length === 1
-    ? { label: "Journal", value: JOURNALS[0].short }
-    : { label: "ACS journals", value: String(JOURNALS.length) },
-];
+/** Share of all studies with an industry funder or an industry-affiliated author, from the
+ * chart snapshot the backend exports (public/snapshot/); null when the file is missing. */
+function industryTieShare(): number | null {
+  try {
+    const file = path.join(process.cwd(), "public", "snapshot", `${snapshotKey("industry-ties/")}.json`);
+    const data = JSON.parse(fs.readFileSync(file, "utf8")) as { studies?: number; groups?: Record<string, number> };
+    const g = data.groups;
+    if (!data.studies || !g) return null;
+    return ((g.both + g.funded + g.authored) / data.studies) * 100;
+  } catch {
+    return null;
+  }
+}
+
+function stats() {
+  const tieShare = industryTieShare();
+  return [
+    { label: "Papers indexed", value: formatCount(TOTAL_PAPERS) },
+    { label: "Years", value: yearRange(true) },
+    JOURNALS.length === 1
+      ? { label: "Journal", value: JOURNALS[0].short }
+      : { label: "ACS journals", value: String(JOURNALS.length) },
+    tieShare === null
+      ? { label: "Funder types", value: "5" }
+      : { label: "With an industry tie", value: `${tieShare.toFixed(1)}%` },
+  ];
+}
 
 const TOOLS = [
   { href: "/chemicals", title: "Chemicals", text: "Who funded the studies of a chemical, and where the work was done." },
@@ -20,7 +42,7 @@ const TOOLS = [
   { href: "/universities", title: "Universities", text: "An institution's funders and the chemicals its researchers study." },
   { href: "/researchers", title: "Researchers", text: "An author's collaborators, funders and topics across their papers." },
   { href: "/funding", title: "Funding table", text: "The largest funders by number of studies, by funder type." },
-  { href: "/dashboard", title: "Data charts", text: "Studies by funder type, with drill-downs into each group." },
+  { href: "/dashboard", title: "Data charts", text: "How often studies have industry ties, by chemical class, country and funder." },
 ];
 
 export default function Home() {
@@ -40,11 +62,11 @@ export default function Home() {
           </h1>
           <p className="mt-6 max-w-[620px] text-lg sm:text-[19px] leading-relaxed text-ink-soft">
             Trace the funders, universities and researchers behind every chemical studied in {formatCount(TOTAL_PAPERS)} papers, and see
-            how much of that work is paid for by industry.
+            which of those studies have industry funding or industry-affiliated authors.
           </p>
         </div>
         <dl className="flex-[1_1_260px] grid grid-cols-2 gap-x-8 gap-y-6 border-t border-ink pt-5">
-          {STATS.map((s) => (
+          {stats().map((s) => (
             <div key={s.label}>
               <dt className="text-[13px] text-ink-soft">{s.label}</dt>
               <dd className="mt-1 font-mono text-[26px] whitespace-nowrap">{s.value}</dd>
@@ -110,10 +132,24 @@ export default function Home() {
             <div className="border-t border-ink pt-4">
               <h3 className="text-lg font-bold mb-2">Data sources</h3>
               <p className="text-[15px] leading-relaxed text-ink-soft">
-                Every research paper published in {journalCoverageText()}:{" "}
-                {formatCount(TOTAL_PAPERS)} papers, all from American Chemical Society journals. Funding information is available mainly from 2014 on. Percentages on
-                this site cover these journals only. We plan to add more journals.
+                Every research paper in {JOURNALS.length === 1 ? "one" : JOURNALS.length} American Chemical Society{" "}
+                {JOURNALS.length === 1 ? "journal" : "journals"}: {formatCount(TOTAL_PAPERS)} papers. Funding information is available
+                mainly from 2014 on. Percentages on this site cover these journals only; more will be added.
               </p>
+              <table className="mt-4 w-full text-[13px] text-ink-soft">
+                <thead className="sr-only">
+                  <tr><th scope="col">Journal</th><th scope="col">Years</th><th scope="col">Papers</th></tr>
+                </thead>
+                <tbody>
+                  {JOURNALS.map((j) => (
+                    <tr key={j.name} className="border-t border-rule/70 align-baseline">
+                      <th scope="row" className="py-1.5 pr-3 text-left font-normal text-ink">{j.name}</th>
+                      <td className="py-1.5 pr-3 whitespace-nowrap font-mono">{j.firstYear === j.lastYear ? j.firstYear : `${j.firstYear}–${String(j.lastYear).slice(2)}`}</td>
+                      <td className="py-1.5 text-right whitespace-nowrap font-mono">{formatCount(j.papers)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
             <div className="border-t border-ink pt-4">
               <h3 className="text-lg font-bold mb-2">How the connections work</h3>

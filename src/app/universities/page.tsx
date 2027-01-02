@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { FlaskConical, Landmark, Users } from 'lucide-react';
 import Navigation from '@/components/Navigation';
+import PageHeader from '@/components/layout/PageHeader';
 import NetworkViewer from '@/components/NetworkViewer';
 import IndustryTies from '@/components/IndustryTies';
 import StudyList from '@/components/StudyList';
@@ -181,12 +182,7 @@ export default function UniversitiesPage() {
         onCancel={handleFilterCancel}
       />
       <div className="max-w-6xl mx-auto px-4 py-8">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl sm:text-5xl font-bold text-ink mb-3">Universities</h1>
-          <p className="text-lg text-gray-600">
-            Who funds a university&apos;s studies, and what its researchers study
-          </p>
-        </div>
+        <PageHeader kicker="Universities" title="Who funds an institution’s research" lede="Search a university or institute to see who funds its studies, how many have industry ties, and what its researchers study." />
 
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 sm:p-6 mb-8 space-y-5">
           <SearchBox
@@ -234,6 +230,9 @@ export default function UniversitiesPage() {
             </div>
           )}
         </div>
+        {searchResults?.success && searchResults.university && (
+          <IndustryTies kind="university" name={searchResults.university} />
+        )}
         {searchResults && searchResults.success && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
             <NetworkViewer
@@ -244,6 +243,7 @@ export default function UniversitiesPage() {
               isGraphLoading={isGraphLoading}
               title={displayName(shownName)}
               summary={<ExploreSummary data={explore.data} isLoading={explore.isLoading} />}
+              totalItems={explore.data?.success ? explore.data.total_items : undefined}
               chartItems={exploreItemsToConnections(explore.data?.success ? explore.data.items : [])}
               centerLabel={shownName}
               itemNoun={noun}
@@ -255,10 +255,7 @@ export default function UniversitiesPage() {
           </div>
         )}
 
-        {searchResults?.success && searchResults.university && (
-          <IndustryTies kind="university" name={searchResults.university} />
-        )}
-        {searchResults?.success && searchResults.university && (
+                {searchResults?.success && searchResults.university && (
           <StudyList kind="university" name={searchResults.university} yearFrom={filters.yearFrom} yearTo={filters.yearTo} industryOnly={filters.industry === 'only'} />
         )}
 

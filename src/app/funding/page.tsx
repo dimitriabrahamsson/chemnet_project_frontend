@@ -7,17 +7,22 @@ export default function FundingPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Navigation />
-      <div className="max-w-[1960px] mx-auto px-4 sm:px-8 py-8">
+      {/* The header and notes sit in the site's page column; only the table runs full width. */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-10">
         <div className="mb-8 max-w-3xl">
-          <p className="text-sm font-semibold tracking-widest uppercase text-accent mb-2">Funding table</p>
+          <p className="text-xs font-semibold tracking-[0.1em] uppercase text-accent mb-2">Funding table</p>
           <h1 className="font-display text-4xl sm:text-5xl font-bold text-ink mb-3">The periodic table of research funders</h1>
           <p className="text-lg text-gray-600">
             Who pays for the chemistry research in this database, grouped like the elements.
           </p>
         </div>
+      </div>
 
-        <FundingTable />
+      <div className="max-w-[1960px] mx-auto px-4 sm:px-8">
+        <FundingTable searchClassName="max-w-6xl mx-auto" />
+      </div>
 
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 pb-12">
         <div className="mt-12 max-w-4xl bg-white border border-rule rounded-lg p-6">
           <h2 className="font-display text-xl font-bold text-ink mb-3">About the funder types</h2>
           <dl className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-gray-700">

@@ -23,7 +23,7 @@ export const CATEGORY_TEXT_COLORS: Record<string, string> = {
 };
 
 export const CATEGORY_DISPLAY_NAMES: Record<string, string> = {
-  Unknown: 'Not Recognized',
+  Unknown: 'Not recognized',
   // A company's own money.
   Company: 'Corporate',
   // Trade associations, industry research institutes and corporate

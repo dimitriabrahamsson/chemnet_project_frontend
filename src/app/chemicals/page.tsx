@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react';
 import { Building2, Landmark, Users } from 'lucide-react';
 import Navigation from '@/components/Navigation';
+import PageHeader from '@/components/layout/PageHeader';
 import ErrorMessage from '@/components/ErrorMessage';
 import NetworkViewer from '@/components/NetworkViewer';
 import IndustryTies from '@/components/IndustryTies';
@@ -173,13 +174,7 @@ export default function ChemicalsPage() {
         onCancel={handleFilterCancel}
       />
       <div className="max-w-6xl mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl sm:text-5xl font-bold text-ink mb-3">Chemical Network Search</h1>
-          <p className="text-lg text-gray-600">
-            Explore chemical networks and connections in research data
-          </p>
-        </div>
+        <PageHeader kicker="Chemicals" title="Who funds the studies of a chemical" lede="Search a chemical or a class of chemicals to see who funded its studies, which have industry funding or industry-affiliated authors, and where the work was done." />
 
         {/* Search Section */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 sm:p-6 mb-8 space-y-5">
@@ -317,6 +312,13 @@ export default function ChemicalsPage() {
               />
             )}
 
+            {(searchResults.chemical || searchResults.inchikey) && (
+              <IndustryTies
+                kind="chemical"
+                name={searchResults.chemical || ''}
+                inchikey={searchResults.inchikey && searchResults.inchikey !== 'Error' ? searchResults.inchikey : undefined}
+              />
+            )}
             {/* Network Visualization */}
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
               <NetworkViewer
@@ -325,8 +327,9 @@ export default function ChemicalsPage() {
                 graphHtml={graphForView ? searchResults.graph_html : undefined}
                 connections={searchResults.connections}
                 isGraphLoading={graphForView && isGraphLoading}
-                title={displayName(shownName)}
+                kicker="Funders, institutions and researchers"
                 summary={<ExploreSummary data={explore.data} isLoading={explore.isLoading} />}
+                totalItems={explore.data?.success ? explore.data.total_items : undefined}
                 chartItems={exploreItemsToConnections(explore.data?.success ? explore.data.items : [])}
                 centerLabel={shownName}
                 itemNoun={noun}
@@ -337,14 +340,7 @@ export default function ChemicalsPage() {
               />
             </div>
 
-            {(searchResults.chemical || searchResults.inchikey) && (
-              <IndustryTies
-                kind="chemical"
-                name={searchResults.chemical || ''}
-                inchikey={searchResults.inchikey && searchResults.inchikey !== 'Error' ? searchResults.inchikey : undefined}
-              />
-            )}
-            {(searchResults.chemical || searchResults.inchikey) && (
+                        {(searchResults.chemical || searchResults.inchikey) && (
               <StudyList
                 kind="chemical"
                 name={searchResults.chemical || ''}

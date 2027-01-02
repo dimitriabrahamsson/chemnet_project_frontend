@@ -68,8 +68,15 @@ export default function HomeSearch() {
         </button>
       </form>
       <p className="mt-3.5 text-sm text-ink-soft">
-        Try{' '}
-        {EXAMPLES.map((ex, i) => (
+        Try chemicals{' '}
+        {EXAMPLES.filter((ex) => ex.href.startsWith('/chemicals')).map((ex, i) => (
+          <span key={ex.href}>
+            {i > 0 && ' · '}
+            <Link href={ex.href} className="text-accent underline underline-offset-2 hover:text-accent-dark">{ex.label}</Link>
+          </span>
+        ))}
+        {' '}or a funder{' '}
+        {EXAMPLES.filter((ex) => !ex.href.startsWith('/chemicals')).map((ex, i) => (
           <span key={ex.href}>
             {i > 0 && ' · '}
             <Link href={ex.href} className="text-accent underline underline-offset-2 hover:text-accent-dark">{ex.label}</Link>

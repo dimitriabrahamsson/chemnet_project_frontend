@@ -123,6 +123,9 @@ export default function IndustryTies({ kind, name, inchikey, person }: { kind: I
   const withAuthor = data.groups.both + data.groups.authored;
   const affiliated = data.affiliated_authors;
   const scope = kind === 'funder' ? `studies that name ${name} as a funder` : 'studies';
+  // An industry funder's own studies all have an industry funder, so the four-way split says nothing new:
+  // show only how many of them also have an industry-affiliated author.
+  const industryFunder = kind === 'funder' && data.groups.neither === 0 && data.groups.authored === 0;
 
   return (
     <section className="mb-6 rounded-lg border border-gray-200 bg-white p-6" aria-labelledby="industry-ties-heading">
@@ -131,7 +134,7 @@ export default function IndustryTies({ kind, name, inchikey, person }: { kind: I
         Industry funding and industry-affiliated authors
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-gray-700">
-        <strong>{fmt(withAuthor)}</strong> of {fmt(total)} {scope} ({pct(withAuthor, total)}%) have at least one author
+        <strong>{fmt(withAuthor)}</strong> of {fmt(total)} {scope} ({pct(withAuthor, total)}%) {industryFunder ? 'also have' : 'have'} at least one author
         who lists a company or industry-backed organization as an affiliation.
         {data.groups.authored > 0 && (
           <>
@@ -141,9 +144,22 @@ export default function IndustryTies({ kind, name, inchikey, person }: { kind: I
         )}
       </p>
 
-      <div className="mt-4">
-        <IndustryGroupBar groups={data.groups} total={total} />
-      </div>
+      {industryFunder ? (
+        <div className="mt-4 max-w-xl">
+          <div className="flex h-5 w-full overflow-hidden rounded-xs bg-[#C8553D]" role="img"
+            aria-label={`${fmt(withAuthor)} of ${fmt(total)} studies also have an industry-affiliated author`}>
+            <div style={{ width: `${(withAuthor / Math.max(1, total)) * 100}%`, backgroundColor: INDUSTRY_GROUPS[0].color }} />
+          </div>
+          <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-700">
+            <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: INDUSTRY_GROUPS[0].color }} />Also an industry-affiliated author <span className="font-mono">{fmt(withAuthor)}</span></li>
+            <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: INDUSTRY_GROUPS[1].color }} />Industry funding only <span className="font-mono">{fmt(total - withAuthor)}</span></li>
+          </ul>
+        </div>
+      ) : (
+        <div className="mt-4">
+          <IndustryGroupBar groups={data.groups} total={total} />
+        </div>
+      )}
 
       {affiliated && affiliated.studies > 0 && (
         <div className="mt-5 rounded-md border border-[#EBA37F] bg-[#FDF4EE] p-4 text-sm text-gray-800">

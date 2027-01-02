@@ -51,12 +51,21 @@ export default function IndustryTiesOverview() {
   const band = (W - L - 8) / Math.max(1, shares.length);
   const y = (v: number) => H - B - (v / top) * (H - B - T);
   const ticks = Array.from({ length: top / 5 + 1 }, (_, i) => i * 5);
+  // Leading years with (almost) no funding data: their bars can only show author ties.
+  let noFundingYears = 0;
+  while (noFundingYears < shares.length && shares[noFundingYears].both + shares[noFundingYears].funded < 0.5) noFundingYears += 1;
+  if (noFundingYears === shares.length) noFundingYears = 0;
+  const tied = withAuthor + data.groups.funded;
+  const tiedPer100 = Math.round(pct(tied, total));
+  // Two columns of organizations, each with the same bar scale.
+  const half = Math.ceil(organisations.length / 2);
+  const orgColumns = organisations.length > 12 ? [organisations.slice(0, half), organisations.slice(half)] : [organisations];
 
   return (
     <section className="rounded-lg border border-gray-200 bg-white p-5 sm:p-7" aria-labelledby="industry-overview-heading">
       <p className="mb-1 text-xs font-semibold uppercase tracking-[0.1em] text-accent">Industry ties</p>
       <h3 id="industry-overview-heading" className="font-display text-2xl font-semibold leading-tight text-ink sm:text-[26px]">
-        Industry funding is only part of the picture: industry-affiliated authors
+        {tiedPer100} in every 100 studies have an industry funder or an industry-affiliated author
       </h3>
       <p className="mb-5 mt-2 max-w-3xl text-sm leading-relaxed text-gray-600">
         <strong>{fmt(withAuthor)}</strong> of {fmt(total)} studies ({pct(withAuthor, total).toFixed(1)}%) have at least one
@@ -70,11 +79,21 @@ export default function IndustryTiesOverview() {
 
       <h4 className="mt-8 text-sm font-semibold text-gray-900">Share of each year&apos;s studies with an industry tie</h4>
       <p className="mt-1 text-xs text-gray-500">
-        Funding data is sparse before 2014, so earlier years understate industry funding but not industry authorship.
+        {noFundingYears > 0
+          ? `The papers' records carry almost no funding data before ${shares[noFundingYears].year} (shaded), so those years can show industry authorship only. The rise in ${shares[noFundingYears].year} comes from funding data starting, not from a change in the research.`
+          : 'Funding data is sparse in the earliest years, so they understate industry funding but not industry authorship.'}
       </p>
       <div className="mt-3 overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[560px]" role="img"
           aria-label="Share of studies per year with an industry funder, an industry-affiliated author, or both">
+          {noFundingYears > 0 && (
+            <g>
+              <rect x={L + 2} y={T - 6} width={noFundingYears * band + 2} height={H - B - T + 6} fill="#F1EEE8" />
+              <text x={L + 2 + (noFundingYears * band) / 2} y={T + 10} textAnchor="middle" fontSize={11} fill="#5B6475">
+                No funding data in these years
+              </text>
+            </g>
+          )}
           {ticks.map((tick) => (
             <g key={tick}>
               <line x1={L} x2={W} y1={y(tick)} y2={y(tick)} stroke="#ECE8E1" />
@@ -109,9 +128,11 @@ export default function IndustryTiesOverview() {
         <>
           <h4 className="mt-8 text-sm font-semibold text-gray-900">Organizations listed most often by industry-affiliated authors</h4>
           <p className="mt-1 text-xs text-gray-500">Number of studies with at least one author from each organization.</p>
-          <ul className="mt-3 space-y-1.5">
-            {organisations.map((org) => (
-              <li key={org.name} className="grid grid-cols-[minmax(0,14rem)_1fr] items-center gap-3 text-sm sm:grid-cols-[minmax(0,18rem)_1fr]">
+          <div className={`mt-3 grid gap-x-10 gap-y-1.5 ${orgColumns.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+          {orgColumns.map((column, columnIndex) => (
+          <ul key={columnIndex} className="space-y-1.5">
+            {column.map((org) => (
+              <li key={org.name} className="grid grid-cols-[minmax(0,14rem)_1fr] items-center gap-3 text-sm lg:grid-cols-[minmax(0,15rem)_1fr]">
                 <span className="text-gray-900" title={`${typeName(org.type)}, ${org.family_name.toLowerCase()}`}>
                   {org.name}
                   <span className="block text-xs text-gray-500">{typeName(org.type)} · {org.family_name}</span>
@@ -123,6 +144,8 @@ export default function IndustryTiesOverview() {
               </li>
             ))}
           </ul>
+          ))}
+          </div>
         </>
       )}
 
